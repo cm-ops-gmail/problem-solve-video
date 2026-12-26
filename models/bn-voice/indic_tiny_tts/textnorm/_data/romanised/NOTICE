@@ -1,0 +1,76 @@
+textnorm/_data/romanised: romanised word -> native script tables and the shared English word list
+
+Files and versions
+------------------
+- hi.tsv.gz ta.tsv.gz bn.tsv.gz: rom-native-2.1 (roman, native, conf; then precomputed lookup-index sections,
+  derived from the rows). Method: tools/codemix/ROMANISED_DATA.md in the source repository.
+- gu.tsv.gz kn.tsv.gz ml.tsv.gz mr.tsv.gz pa.tsv.gz te.tsv.gz: rom-native-1.0 (roman, native), unchanged.
+- en_words.tsv.gz: en-list-1.0, our own English word list (word, zipf, flag).
+- chat.tsv: chat-1.0, hand-written chat spellings (counts of third-party corpora used only for ranking, see below).
+- ta.suffix.tsv: ta-suffix-1.0, hand-written Tamil suffix list (our own work).
+They are used only when a caller turns the romanised option on; off by default. They are provided "as is", without
+warranty of any kind. The rest of this package keeps its own licence (see LICENSE); this notice covers only the
+files listed above.
+
+Romanised tables (2.1: hi ta bn; 1.0: gu kn ml mr pa te)
+--------------------------------------------------------
+- Adapted from the Dakshina dataset v1.0 (Google Research, https://github.com/google-research-datasets/dakshina,
+  released 2020-05-27), (c) Google, licensed under the Creative Commons Attribution-ShareAlike 4.0 International
+  licence (CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/). As adapted material, every table in
+  this folder is licensed under CC BY-SA 4.0 too.
+  Citation: Brian Roark, Lawrence Wolf-Sonkin, Christo Kirov, Sabrina J. Mielke, Cibu Johny, Isin Demirsahin and
+  Keith Hall (2020). "Processing South Asian Languages Written in the Latin Script: the Dakshina Dataset."
+  Proceedings of the 12th Language Resources and Evaluation Conference (LREC), pp. 2413-2423.
+- The 2.1 tables are also derived in part from Aksharantar (AI4Bharat; Madhani et al., 2022, "Aksharantar: Open
+  Indic-language Transliteration datasets and models for the Next Billion Users",
+  https://huggingface.co/datasets/ai4bharat/Aksharantar): manually collected data CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/), mined and existing-source data CC0 1.0. Every Aksharantar pair of
+  the train and validation splits is used (records whose source is Dakshina are skipped). Rows are not marked by
+  source, so all of it is attributed here as CC BY 4.0.
+- Which hi.tsv.gz rows are kept (not their content) was ranked, and rows without a Dakshina native word were kept
+  only for words with enough counts, using word counts of the Hindi Wikipedia (https://hi.wikipedia.org,
+  pages-articles dump of 2026-12-01, CC BY-SA 4.0; counts only, no text kept).
+- Which ta.tsv.gz rows are kept (not their content) was ranked, and rows without a Dakshina native word were kept
+  only for words with enough counts, using word counts of the Tamil Wikipedia (https://ta.wikipedia.org,
+  pages-articles dump of 2026-12-03, CC BY-SA 4.0; counts only, no text kept).
+- Which bn.tsv.gz rows are kept (not their content) was ranked, and rows without a Dakshina native word were kept
+  only for words with enough counts, using word counts of the Bengali Wikipedia (https://bn.wikipedia.org,
+  pages-articles dump of 2026-12-01, CC BY-SA 4.0; counts only, no text kept).
+- About 670 ta rows (444 of them from this source alone, most at conf 1) come from Latin word forms of the
+  Tanglish-Corpus-185k (CC BY 4.0, word forms only, no sentences kept; rows of its DravidianCodeMix part not used)
+  transliterated offline with IndicXlit (AI4Bharat, MIT licence) (the MIT licence covers the IndicXlit code and
+  models; its outputs carry no further condition; IndicXlit is trained on Aksharantar, attributed above) and kept
+  only when the native word occurs at least 50 times in the Tamil Wikipedia counts above.
+Changes made (2.0, 2.1): the word lexicons (train and dev splits only; the test split is not used) and the romanised
+dev-split sentences of Dakshina (every test-split sentence dropped) were inverted and counted, merged with the
+Aksharantar train and validation pairs (records whose source is Dakshina skipped), scored, filtered and cut to a
+size budget (hi and bn 2x, ta 4x the 2.0 budget); a confidence column was added; 2.1 appends precomputed lookup
+indexes (skeleton key -> native word) computed from the rows only. A short hand-written override list
+(tools/codemix/data/rom_overrides.tsv in the source repository) corrects or removes a few frequent rows.
+Changes made (1.0, gu kn ml mr pa te): the word lexicons (train, dev and test files) were inverted and the
+token-aligned romanised sentences counted, excluding every sentence of the dataset's romanised test split; each
+spelling got its best-scoring native word; the 30,000 spellings with the most evidence were kept (pa 27,475).
+
+en_words.tsv.gz (en-list-1.0)
+-----------------------------
+Our own list (no wordfreq data or package), built from:
+- the keys of this package's vendored translit lexicons (textnorm/_translit) and its project tables
+  textnorm/_data/caps_words.tsv and textnorm/_data/lexicon_tts_hi.tsv;
+- word counts of the English side of PHINC (Srivastava and Singh, 2020, Lingo Research Group, IIT Gandhinagar;
+  CC BY 4.0, https://creativecommons.org/licenses/by/4.0/);
+- word counts of the English column of HinGE (Srivastava and Singh, 2021, Lingo Research Group, IIT Gandhinagar;
+  CC BY 4.0).
+Only words and integer frequency classes are kept, no sentences. The amb flags come from the 2.1 tables above.
+Licensed under CC BY-SA 4.0 like the tables (its amb flags are derived from them).
+
+chat.tsv and ta.suffix.tsv
+--------------------------
+- chat.tsv (chat-1.0): chat spellings (lang, chat form, target, kind) written for this package by an AI assistant and
+  reviewed in the project. No rows or sentences were copied from any third-party data. Token counts (counts only, no
+  text kept) of PHINC (CC BY 4.0), HinGE (CC BY 4.0), CMU Hinglish DoG (festvox/cmu_hinglish_dog, CC BY-SA 3.0 and
+  GFDL), Tanglish-Corpus-185k (CC BY 4.0), DravidianCodeMix 2020 (Chakravarthi et al., Zenodo record 4750858, CC BY
+  4.0) and the Bengali-English sets BnSentMix (CC BY 4.0) and bn_code_mix_sentiment_dataset (HF asfaqur, MIT) were
+  used only to rank which spellings to consider; each row was chosen and written by the assistant, not copied. As part
+  of this folder it is licensed under CC BY-SA 4.0 like the tables.
+- ta.suffix.tsv (ta-suffix-1.0): a short list of Tamil case/clitic suffixes as typed in Latin, written by hand for
+  this package. Our own work: no third-party data or counts were used. Licensed under CC BY-SA 4.0 like the tables.

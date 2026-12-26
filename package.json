@@ -1,0 +1,20 @@
+{
+  "name": "tenten-reel-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Turns MCQ / CQ / maths problems into narrated reel videos",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test --test-force-exit --test-reporter=spec \"test/*.test.js\""
+  },
+  "dependencies": {
+    "@fontsource/anek-bangla": "^6.0.0",
+    "@fontsource/baloo-da-2": "^6.0.0",
+    "@fontsource/inter": "^6.0.0",
+    "@fontsource/noto-sans-bengali": "^6.0.0",
+    "jszip": "^3.10.2",
+    "katex": "^0.19.2",
+    "puppeteer-core": "^26.3.0"
+  }
+}

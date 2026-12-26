@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TenTen Reel Studio</title>
+<link rel="icon" href="/assets/10ms-icon-logo-color.svg">
+<link rel="stylesheet" href="/vendor/katex/katex.min.css"><link rel="stylesheet" href="/css/fonts.css"><link rel="stylesheet" href="/css/reel.css"><link rel="stylesheet" href="/css/app.css"></head>
+<body>
+<header class="bar"><button id="homeBtn" type="button" aria-label="হোম পেজে যাও"><img src="/assets/10ms-full-logo-color.svg" alt=""><b class="name">Reel Studio</b></button>
+  <input id="workName" aria-label="কাজের নাম" value="নতুন কাজ"><span id="saved" class="mut"></span><span class="sp"></span>
+  <button class="btn ghost" id="peopleTop">চরিত্রের ভান্ডার</button><button class="btn ghost" id="worksBtn">আগের কাজ</button><button class="btn ghost" id="newWork">নতুন কাজ</button></header>
+<section id="home" hidden></section>
+<section id="picker" hidden></section>
+<main>
+  <aside class="left">
+    <section class="card"><h2><i>১</i> প্রশ্ন দাও</h2>
+      <div id="topicBox"><div class="tpNow"><div id="tpNow"></div><button class="btn sm" id="tpChange" type="button">বাছো</button></div><p class="mut" id="tpNote"></p><button class="link" type="button" id="howTo">কীভাবে লিখব? উদাহরণ দেখাও</button></div>
+      <label class="drop" id="drop" tabindex="0"><input type="file" id="docx" accept=".docx,.docm" hidden><b>Word ফাইল এখানে ছাড়ো</b><span>বা ক্লিক করে বেছে নাও (.docx) · MCQ, CQ বা সাধারণ অঙ্ক</span></label>
+      <div class="or">অথবা</div>
+      <textarea id="paste" rows="4" placeholder="প্রশ্ন এখানে পেস্ট করো। যেকোনো বিষয় চলবে: অঙ্ক, বিজ্ঞান, ইতিহাস, ব্যবসায়। একাধিক হলে ১। ২। ৩। দিয়ে নম্বর দাও। ছবিও পেস্ট করা যায়।"></textarea>
+      <button class="btn wide" id="readPaste">প্রশ্ন আলাদা করো</button><p class="msg" id="readMsg" role="status"></p></section>
+    <section class="card"><h2><i>২</i> ভিডিওর ধরন</h2>
+      <div class="seg" id="layout"><button data-v="notebook">খাতার পাতা</button><button data-v="story">গল্প + খাতা</button></div>
+      <div id="heroBox"><h3>চরিত্র <small>ঐচ্ছিক</small></h3><div class="row" style="margin-top:0"><div id="hero" class="sp"></div><button class="btn" id="people">ভান্ডার</button></div>
+        <p class="mut" style="margin-top:7px">“ভান্ডার”-এ প্রতিটি চরিত্রের নাম দিয়ে সব ভঙ্গির ছবি রাখো। না নিলে টেন টেনই গল্পের নায়ক।</p></div>
+      <div id="sceneBox"><p class="mut auto">দৃশ্য আর গল্প টপিক অনুযায়ী নিজে থেকেই আসে।</p><details class="adv"><summary>চাইলে গল্প বা দৃশ্য নিজে বদলাও</summary><div id="ownBox" hidden><h3>এই টপিকের গল্প <small id="ownWhat"></small></h3><div class="scenes tales" id="ownTales"></div></div><h3>সাধারণ গল্প <small>যত খুশি বেছে নাও</small></h3><div class="scenes tales" id="tales"></div><p class="mut" id="taleNote"></p><div id="mateBox"><h3>সঙ্গী <small>মাঝি, দোকানদার… ঐচ্ছিক</small></h3><div id="mate"></div></div><h3>শুধু দৃশ্য <small>পরিস্থিতি না বাছলে এগুলো চলে</small></h3><div class="scenes" id="scenes"></div><button class="link" id="scenePrompt">নিজের দৃশ্য আঁকানোর প্রম্পট কপি করো</button></details></div>
+      <h3>কণ্ঠ</h3><div class="row"><select id="voice"><option value="teacher">টিচার ইনসাইটস · বাংলা (অফলাইন)</option><option value="nabanita">নবনীতা · বাংলাদেশ (অনলাইন)</option><option value="pradeep">প্রদীপ · বাংলাদেশ (অনলাইন)</option><option value="tanishaa">তানিশা · ভারত (অনলাইন)</option><option value="bashkar">ভাস্কর · ভারত (অনলাইন)</option><option value="piya">Piya · ম্যাক (অফলাইন)</option><option value="none">কণ্ঠ ছাড়া</option></select><button class="btn ghost" id="tryVoice">শোনো</button></div>
+      <p class="mut" id="voiceNote">অনলাইন কণ্ঠে শুধু বলার লেখাটুকু Microsoft-এর সার্ভারে যায়।</p>
+      <div class="row"><label class="lab">গতি <input type="range" id="speed" min="-20" max="30" step="5"><output id="speedOut"></output></label></div>
+      <div class="row"><label class="tick"><input type="checkbox" id="music"> হালকা মিউজিক</label><label class="tick"><input type="checkbox" id="effects"> লেখার শব্দ ও ইফেক্ট</label></div>
+      <label class="tick" id="subsRow" style="margin-top:8px"><input type="checkbox" id="subs"> নিচে চলমান সাবটাইটেল</label>
+      <div class="g2" style="margin-top:8px"><label class="f">দৈর্ঘ্য<select id="length"><option value="short">ছোট</option><option value="normal">মাঝারি</option><option value="long">বিস্তারিত</option></select></label><label class="f">ডাউনলোডের মসৃণতা<select id="fps"><option value="60">৬০ fps, মসৃণ</option><option value="30">৩০ fps, দ্রুত</option></select></label></div>
+      <p class="mut" style="margin-top:10px">ফাইলে ছাপা সমাধান থেকেই ভিডিও হয়। সমাধান না থাকলে লিখে দেওয়ার ঘর আসবে।</p></section>
+    <section class="card"><h2><i>৩</i> ভিডিও <small id="count"></small></h2><div id="list"></div><button class="btn cta wide" id="makeAll" hidden>সবগুলোর ভিডিও বানাও</button></section>
+  </aside>
+  <section class="mid">
+    <div class="phone" id="phone"><div id="scaler"><div id="stage"></div></div><div class="empty" id="empty"><img src="/assets/ten-ten-blink.png" alt=""><b>এখনো কোনো ভিডিও নেই</b><span>বাঁ দিকে একটা প্রশ্ন দাও, তারপর “ভিডিও বানাও” চাপো।</span></div><div class="busy" id="busy" hidden><span class="spin"></span><b id="busyText"></b></div></div>
+    <div class="ctrl"><button class="play" id="play" aria-label="চালাও">▶</button><div class="track" id="track"><div class="segs" id="segs"></div><input type="range" id="seek" min="0" max="1" step="0.001" value="0" aria-label="সময়"></div><span id="clock" class="mut">0:00</span></div>
+    <div class="acts"><button class="btn ghost" id="undo">↶ ফিরাও</button><button class="btn ghost" id="redo">↷ আবার</button><span class="sp"></span><button class="btn cta" id="download">ভিডিও ডাউনলোড</button></div><div id="renderBox"></div>
+    <p class="mut tip">ভিডিওর যেকোনো লেখায় ক্লিক করে ঠিক করো। চরিত্রকে টেনে সরাও। প্রিভিউ যেমন, ডাউনলোডও ঠিক তেমন।</p>
+  </section>
+  <aside class="right"><div id="note" class="note" hidden></div>
+    <section class="card"><h3>ধাপে ধাপে সম্পাদনা</h3><div id="beats"></div></section></aside>
+</main>
+<dialog id="dlg"></dialog><div id="toast" role="status"></div>
+<script src="/js/core/disk.js"></script><script src="/js/raster.js"></script><script src="/vendor/mp4/mp4-muxer.js"></script><script src="/js/film.js"></script><script src="/js/cloud.js"></script>
+<script src="/vendor/jszip.min.js"></script><script src="/vendor/katex/katex.min.js"></script>
+<script src="/scrape/extract.js"></script><script src="/scrape/parser.js"></script><script src="/scrape/sq.js"></script><script src="/scrape/images.js"></script><script src="/scrape/core.js"></script>
+<script src="/scrape/typed.js"></script>
+<script src="/js/scenes.js"></script><script src="/js/demos.js"></script><script src="/js/figures.js"></script><script src="/js/props.js"></script><script src="/js/compose.js"></script><script src="/js/tales.js"></script><script src="/js/tales/math.js"></script><script src="/js/tales/science.js"></script><script src="/js/tales/business.js"></script><script src="/js/tales/society.js"></script><script src="/js/drawn/class-6.js"></script><script src="/js/written/class-7.js"></script><script src="/js/written/class-8.js"></script>
+<script src="/js/written/ssc.js"></script><script src="/js/stories.js"></script><script src="/js/drawn.js"></script>
+<script src="/js/reel.js"></script><script src="/js/maths.js"></script><script src="/js/notes.js"></script><script src="/js/auto.js"></script><script src="/js/people.js"></script><script src="/js/examples.js"></script><script src="/js/picker.js"></script><script src="/js/home.js"></script><script src="/js/gemini.js"></script><script src="/js/app.js"></script></body></html>

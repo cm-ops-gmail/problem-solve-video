@@ -1,0 +1,142 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { speakable, wordMarks } from "../lib/audio.js";
+import { tidy } from "../lib/gemini.js";
+
+test("the voice never reads LaTeX, emoji or markup", () => {
+  assert.equal(speakable("সেক $\\theta$ 🎉 = ১"), "সেক = ১");
+  assert.equal(speakable("$$"), "");
+});
+test("AI lives only in the optional Gemini maker, and nothing else talks to one", () => {
+  const dir = path.dirname(path.dirname(fileURLToPath(import.meta.url))), own = ["lib/gemini.js", "public/js/gemini.js", "public/js/core/gemini.js", "public/js/cloud.js"], files = ["server.js", "public/index.html", ...["lib", "public/js", "public/scrape"].flatMap((d) => readdirSync(path.join(dir, d), { recursive: true }).filter((f) => /\.\w+$/.test(f) && !/\.pyc$/.test(f)).map((f) => d + "/" + f))].filter((f) => !own.includes(f));
+  for (const f of files) assert.doesNotMatch(readFileSync(path.join(dir, f), "utf8"), /claude|anthropic|openai|ollama|chatgpt|googleapis|api\/gemini/i, f);
+  for (const f of files.filter((f) => !["server.js", "public/index.html", "public/js/app.js"].includes(f))) assert.doesNotMatch(readFileSync(path.join(dir, f), "utf8"), /gemini/i, f);
+});
+test("word times: a pause in the voice is a pause on the screen", () => {
+  const m = wordMarks("চলো, ৫ যোগ ৩ সমান ৮ হয়। তাহলে কত?", [["চলো", 0.1, 0.3], ["৫", 0.45, 0.25], ["যোগ", 0.75, 0.2], ["৩", 0.95, 0.2], ["সমান", 1.2, 0.3], ["৮", 1.5, 0.2], ["হয়", 1.7, 0.2], ["তাহলে", 2.9, 0.3], ["কত", 3.3, 0.3]], 0.1, 3.6);
+  assert.equal(m.length, 9); assert.equal(m[0][1], 0); assert.ok(m[7][1] - m[6][2] > 0.25); for (let i = 1; i < m.length; i++) assert.ok(m[i][0] > m[i - 1][0] && m[i][1] >= m[i - 1][1]);
+});
+// ---------- the maker itself: the page's own files, run outside a browser ----------
+globalThis.window = globalThis; globalThis.Reel = { plainLen: (s) => String(s || "").replace(/\\[a-zA-Z]+/g, "x").replace(/[{}$\\^_]/g, "").length };
+for (const f of ["maths.js", "notes.js", "demos.js", "figures.js", "props.js", "compose.js", "examples.js", "tales.js", "tales/math.js", "tales/science.js", "tales/business.js", "tales/society.js", "drawn/class-6.js", "written/class-7.js", "written/class-8.js", "written/ssc.js", "stories.js", "auto.js"]) (0, eval)(readFileSync(path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "public/js", f), "utf8"));
+const M = globalThis.Maths, make = (title, solution, length = "long") => globalThis.Auto.build({ kind: "math", title, solution }, { layout: "notebook", length, scenes: ["village"] }), texts = (v) => v.beats.map((b) => b.text || "").join("\n");
+test("a pasted solution that lost its fractions and roots gets them back, explained and checked", () => {
+  const v = make("নিচের ভগ্নাংশগুলোর বর্গমূল নির্ণয় কর:\n(ক) ১৬৪", "ভগ্নাংশটির লব ১ এর বর্গমূল = ১= ১\nএবং হর ৬৪ এর বর্গমূল =৬৪ = ৮\n∴ ১৬৪ এর বর্গমূল = ১৬৪ = ১৮\n∴ নির্ণেয় বর্গমূল ১৮ (উত্তর)"), t = texts(v);
+  assert.match(v.question, /\\frac\{১\}\{৬৪\}/); for (const x of ["\\sqrt{৬৪}", "\\sqrt{\\frac{১}{৬৪}}", "\\frac{\\sqrt{১}}{\\sqrt{৬৪}}", "\\frac{১}{৮}\\times \\frac{১}{৮}=\\frac{১}{৬৪}"]) assert.ok(t.includes(x), x);
+  assert.doesNotMatch(t, /১৬৪|১৮/); assert.equal(v.beats.filter((b) => b.kind === "answer")[0].text, "∴ নির্ণেয় বর্গমূল $\\frac{১}{৮}$ (উত্তর)"); assert.match(v.note, /ফিরিয়ে/); assert.ok(v.beats.some((b) => /৮ গুণ ৮ সমান ৬৪/.test(b.say)));
+});
+test("numbers that prove nothing are left as they are", () => { const p = { kind: "math", title: "১৬৪ এর বর্গমূল কত?", solution: "বর্গমূল = ১৬৪ = ১৩" }; assert.equal(M.mend(p).problem, p); assert.match(make(p.title, p.solution).note, /মেলে না/); });
+test("each step of an equation says what was done, and the answer is put back", () => {
+  const v = make("সমাধান কর: 2x + 5 = 19", "2x + 5 = 19\nবা, 2x = 19 - 5\nবা, 2x = 14\nবা, x = 14/2\n∴ x = 7"), tags = v.beats.map((b) => b.tag).filter(Boolean).join(" ");
+  assert.match(tags, /দুই পাশে \$-5\$/); assert.match(tags, /দুই পাশে \$\\div 2\$/); assert.match(texts(v), /2\(7\) \+5=19/); assert.equal(v.note, "");
+});
+test("no line of a solution is left out", () => { const L = ["প্রথম কথা হলো ক্ষেত্রফল লাগবে।", "ধরি, দৈর্ঘ্য a মিটার", "a × a = 49", "a = 7", "তাই বাগানের দৈর্ঘ্য পেলাম", "নির্ণেয় দৈর্ঘ্য 7 মিটার"], v = make("বাগানের দৈর্ঘ্য কত?", L.join("\n")), t = texts(v); for (const w of ["ক্ষেত্রফল", "ধরি", "49", "বাগানের", "নির্ণেয় দৈর্ঘ্য 7 মিটার"]) assert.ok(t.includes(w), w); });
+test("typed maths is set as maths, dates and units are not", () => {
+  assert.equal(M.inline("মান √(১/৬৪) হবে"), "মান $\\sqrt{\\frac{১}{৬৪}}$ হবে"); assert.equal(M.inline("$a$ = $b$"), "$a = b$"); for (const s of ["১২/০৫/২০২৪ তারিখ", "বেগ ৫ m/s হলে", "২ - ৩ ঘণ্টা", "মূল্য ১,২০০ টাকা"]) assert.equal(M.inline(s), s);
+});
+test("a step is only explained when the numbers agree", () => {
+  assert.equal(M.why("12+5", "18").kind, "bad"); assert.equal(M.why("(x+3)^2", "x^2+6x+9").kind, "id"); assert.notEqual((M.why("(x+3)^2", "x^2+9") || {}).kind, "id"); assert.equal(M.same("২\\frac{৫}{১৮}", "\\frac{৪১}{১৮}"), true); assert.equal(M.same("2\\frac{x}{3}", "\\frac{2x}{3}"), true);
+});
+test("theory is told step by step: every word kept, with notes, bullets, tables and figures", () => {
+  const src = "WHO এর পূর্ণরূপ World Health Organization।\nসংস্থাটির কাজ:\n• রোগ প্রতিরোধ করা\n• টিকা দেওয়া\n| রোগ | টিকা |\n| যক্ষ্মা | বিসিজি |\n[ছবি ১]\nসংস্থাটি ১৯৪৮ সালে গঠিত হয়। কারণ যুদ্ধের পরে রোগ ছড়িয়ে পড়েছিল। তাই সবাই মিলে এই সংস্থা গড়ে তোলে।";
+  const v = globalThis.Auto.build({ kind: "math", title: "WHO সম্পর্কে লেখো।", solution: src, figures: ["data:image/png;base64,AA"] }, { layout: "notebook", length: "long", scenes: ["village"] }), t = texts(v).replace(/\*\*/g, "");
+  for (const w of src.replace(/\[ছবি ১\]|[|•।:]/g, " ").split(/\s+/).filter(Boolean)) assert.ok(t.includes(w), w);
+  assert.ok(v.beats.filter((b) => b.tag).length >= 2); assert.ok(v.beats.some((b) => b.img)); assert.equal(v.beats.filter((b) => /^\|/.test(b.text || "")).length, 2); assert.equal(v.beats.filter((b) => /^•/.test(b.text || "")).length, 2);
+  for (const b of v.beats) assert.doesNotMatch(b.say || "", /[\\{}$*|]|undefined/);
+});
+test("chemistry and Typst formulas are set properly, ordinary letters are not", () => {
+  assert.equal(M.inline("2H2 + O2 → 2H2O"), "$2\\mathrm{H_{2}} + \\mathrm{O_{2}}$ → $2\\mathrm{H_{2}O}$"); assert.equal(M.inline("Fe2+ আয়ন"), "$\\mathrm{Fe}^{2+}$ আয়ন");
+  assert.equal(M.inline("A4 কাগজ, WHO, B2 ঘর"), "A4 কাগজ, WHO, B2 ঘর"); assert.match(M.inline("মান $frac(1, 2) = sqrt(x)$"), /\\frac\{1\}\{2\} = \\sqrt\{x\}/);
+});
+test("ions and electron shells are not read as powers", () => {
+  const say = globalThis.Auto.spoken; assert.equal(say("$\\mathrm{Fe}^{2+}$ আয়ন"), "Fe 2 প্লাস আয়ন"); assert.match(say("$1s^{2} 2s^{2} 2p^{6}$"), /1s 2, 2s 2, 2p 6/); assert.match(say("$x^{2}$"), /স্কয়ার/);
+});
+test("a situation wraps any video: the solution stays word for word, names follow the hero", () => {
+  const S = globalThis.Stories, q = { kind: "math", title: "2x = 8 সমাধান কর", solution: "2x = 8\nবা, x = 8/2\n∴ x = 4" }, keep = (v) => JSON.stringify(v.beats.filter((b) => b.kind !== "story").map(({ scene, ...b }) => b));
+  assert.equal(S.choose("নৌকার বেগ", ["night", "boat"], 0), "boat"); assert.equal(S.choose("abc", [], 0), ""); assert.notEqual(S.choose("abc", ["night", "boat"], 0), S.choose("abc", ["night", "boat"], 1));
+  for (const s of S.list) {
+    const v = globalThis.Auto.build(q, { layout: "story", length: "normal", scenes: ["village"], stories: [s.id], heroName: "রায়হান" }), was = keep(v), text = () => JSON.stringify(v.beats);
+    assert.equal(v.story, s.id); assert.ok(v.beats.filter((b) => b.kind === "story").length >= 5); assert.ok(v.beats.some((b) => b.face)); assert.match(text(), /রায়হান/); assert.doesNotMatch(text(), /\{[NG]\}|undefined/);
+    assert.ok(S.rename(v, "করিম", "")); assert.doesNotMatch(text(), /রায়হান/); S.stage(v, "late", { name: "করিম" }); assert.equal(keep(v), was, s.id);
+  }
+});
+
+const book = JSON.parse(readFileSync(path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "public/data/topics.json"), "utf8"));
+test("every topic of the books has a story with a picture that can be drawn", () => {
+  const drawn = new Map(), none = []; let n = 0;
+  for (const [cls, sub, chs] of book.list) for (const [ch, topics] of chs) for (const topic of topics) {
+    n++; const o = { cls, sub, ch, topic }, t = Tales.near(o)[0]; if (!t) { none.push([cls, sub, ch, topic].join(" / ")); continue; }
+    if (!t.own && !drawn.has(t.demo)) { const d = Demos.make(Stories.named(t.demo, "রায়হান")); drawn.set(t.demo, !!d && !/NaN|undefined/.test(d.html)); } assert.ok(t.own || drawn.get(t.demo), t.demo);
+    const v = Stories.stage({ title: "", beats: [{ id: "q", kind: "question", say: "" }, { id: "e", kind: "end", text: "", say: "" }] }, t.id, { name: "রায়হান", topic: o }), all = JSON.stringify(v.beats);
+    assert.doesNotMatch(all, /\{N\}|undefined|রায়হান এর/, topic); const acts = v.beats.filter((b) => b.kind === "story"); assert.equal(acts.length, 4, topic); for (const b of acts) assert.ok(b.set && Props.parse(b.set).length, topic); assert.equal(v.topic.topic, topic);
+  }
+  assert.ok(n > 6900); assert.deepEqual(none, []);
+});
+const topic = { cls: "class-7", sub: "Bangladesh and Global Studies", ch: "", topic: "বাল্যবিবাহের ধারণা ও প্রভাব" }, tell = (solution, more) => Auto.build({ kind: "math", title: "বাল্যবিবাহের কারণ ব্যাখ্যা করো।", solution }, { layout: "story", length: "normal", scenes: ["village", "classroom"], stories: Stories.list.map((s) => s.id), topic, heroName: "রায়হান", ...more });
+test("theory is played in the scene without the notebook, and no word is lost; sums still get the notebook", () => {
+  const L = ["১৮ বছরের কম বয়সী মেয়ের বিয়েকে বাল্যবিবাহ বলে।", "বাল্যবিবাহের প্রভাব:", "• স্বাস্থ্যঝুঁকি: মা ও শিশুর মৃত্যুঝুঁকি বাড়ে।", "• শিক্ষা থেকে ঝরে পড়া: লেখাপড়া বন্ধ হয়ে যায়।", "তাই পরিবার ও সমাজকে সচেতন হতে হবে।"], v = tell(L.join("\n"));
+  assert.ok(!v.beats.some((b) => ["title", "write", "answer"].includes(b.kind))); const all = v.beats.filter((b) => b.told).map((b) => [b.chip, b.caption].join(" ")).join(" ").replace(/\*\*/g, "");
+  for (const w of L.join(" ").match(/[ঀ-৿]+/g)) assert.ok(all.includes(w), w); assert.ok(v.beats.every((b) => b.kind !== "story" || !b.demo || b.demo === "img" || Demos.make(b.demo))); assert.ok(v.beats.some((b) => /^list:/.test(b.demo || "")));
+  const told = v.beats.filter((b) => b.told).map((b) => b.caption); Stories.stage(v, "rain", { name: "রায়হান" }); assert.deepEqual(v.beats.filter((b) => b.told).map((b) => b.caption), told); // another story, same lesson
+  const m = tell("দেওয়া আছে, $P=500$\n$I=Prn$\n$I=500\\times3$\n$=1500$", { topic: { cls: "class-8", sub: "Math", ch: "", topic: "মুনাফা" } }); assert.ok(m.beats.filter((b) => b.kind === "write").length >= 3);
+});
+test("the ending of a name fits the name", () => { assert.equal(Stories.named("{N} এর ছাতা", "রায়হান"), "রায়হানের ছাতা"); assert.equal(Stories.named("{N} এর ছাতা, {N} কে দাও", "মিতা"), "মিতার ছাতা, মিতাকে দাও"); assert.equal(Stories.named("{N} এর ছাতা", "Fahad"), "Fahad-এর ছাতা"); });
+test("a word's picture needs the whole word", () => {
+  for (const t of ["ধাতব বন্ধন হলো আকর্ষণ বল", "অক্সিজেন ঋণাত্মক চার্জ পায়", "অর্থাৎ এটি একটি হ্যালোজেন"]) assert.doesNotMatch(Tales.picture(t, null), /🌳|💰/, t);
+  assert.match(Tales.picture("সুন্দর বনের পাশে", null), /🌳/); assert.match(Tales.picture("কৃষকের ধান", null), /🌾/);
+});
+
+test("every Class 6 topic has its own drawn story and no two share one", () => {
+  const seen = new Set(), words = new Set(); let n = 0;
+  for (const [cls, sub, chs] of book.list) if (cls === "class-6") for (const [ch, topics] of chs) for (const topic of topics) {
+    const o = { cls, sub, ch, topic }, r = Tales.near(o); n++; assert.equal(r.length, 1, topic); assert.ok(r[0].own, topic); seen.add(r[0].id); words.add(r[0].hook);
+    for (const x of r[0].shots) { const l = Props.parse(x.set); assert.ok(l.length, topic); for (const a of l) { assert.ok(Props.draw(a).svg.length > 20, topic + " " + a.name); assert.ok(a.x > 100 && a.x <= 1120, topic + " " + a.name); } }
+    const v = Stories.stage({ title: "", beats: [{ id: "q", kind: "question", say: "" }, { id: "w", kind: "write", text: "১", say: "" }, { id: "e", kind: "end", text: "", say: "" }] }, r[0].id, { name: "রায়হান", topic: o }); assert.doesNotMatch(JSON.stringify(v.beats), /\{N\}|undefined/, topic); assert.ok(v.beats.find((b) => b.id === "w").set);
+  }
+  assert.equal(n, 157); assert.equal(seen.size, n); assert.equal(words.size, n); assert.equal(Props.parse.bad, undefined);
+  const back = Stories.stage(Stories.stage({ beats: [{ id: "w", kind: "write", text: "১", say: "" }] }, [...seen][0], {}), "boat", {}); assert.equal(back.beats.find((b) => b.id === "w").set, undefined);
+});
+test("typed MCQs are read in the usual styles", async () => {
+  (0, eval)(readFileSync(path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "public/scrape/typed.js"), "utf8")); const T = ReelExtract.typedMcq, q = (t) => T(t).map((p) => [p.answer, p.options["ঘ"], p.solution]);
+  assert.deepEqual(q("১। বলের একক কোনটি?\nক) জুল\nখ) নিউটন\nগ) ওয়াট\nঘ) প্যাসকেল\nউত্তর: নিউটন"), [["খ", "প্যাসকেল", ""]].map((x) => x.map((y) => y.normalize("NFC"))));
+  assert.deepEqual(q("1. Capital?\n(a) Dhaka (b) Khulna (c) Sylhet (d) Bogura\nAnswer: a\nExplanation: It is Dhaka.\n2. Sea?\na) A b) B c) C d) D\nAns: d").map((x) => x[0]), ["ক", "ঘ"]);
+  for (const k of ["math", "sci", "gen", "lang"]) assert.ok(T(Examples.all[k].mcq).every((p) => p.answer && p.solution), k); assert.equal(T("গাছ আমাদের বন্ধু।"), null);
+});
+test("each pasted line is acted out with the things it names", () => {
+  const o = { cls: "ssc", sub: "Physics", ch: "বল", topic: "নিউটনের সূত্র" }; for (let i = 0; i < 8; i++) for (const t of ["সূর্যের আলোতে উদ্ভিদ খাদ্য তৈরি করে।", "১৯৭১ সালে দেশ স্বাধীন হয়।", "গাড়ির বেগ বাড়ে, তাই জ্বালানি লাগে।"]) { const l = Compose.line(o, t, i); if (!l) continue; for (const a of Props.parse(l.set)) { assert.ok(a.x > 0 && a.x < 1200, l.set); assert.ok(Props.draw(a).svg.length > 20, l.set); } const tags = l.set.match(/t=[^@]+/g) || []; assert.equal(new Set(tags).size, tags.length, l.set); }
+  assert.ok(Compose.line(o, "১৯৭১ সালে দেশ স্বাধীন হয়।", 0).set.includes("১৯৭১")); assert.equal(Compose.line(o, "এটা মনে রেখো।", 0), null);
+});
+test("a story of another topic never teaches its facts here", () => {
+  const o = (sub, ch, topic) => ({ cls: "class-7", sub, ch, topic }), cap = (x) => { const t = Tales.near(x)[0]; return [Tales.fits(t, x), JSON.stringify(Tales.build(t.id, x))]; };
+  const a = cap(o("Science", "পদার্থের গঠন", "ধাতু সংরক্ষণ")); assert.doesNotMatch(a[1], /বাঘ|সুন্দরবন|প্রজাতি/); const b = cap(o("Chemistry 1st Paper", "ল্যাবরেটরি", "pH মিটারে দ্রবণের pH নির্ণয়")); assert.equal(b[0], false); assert.match(b[1], /pH মিটার/); assert.doesNotMatch(b[1], /চিনি/);
+  assert.equal(cap(o("Physics", "চল তড়িৎ", "ওহমের সূত্র"))[0], true); assert.equal(cap(o("Biology", "রক্ত", "রক্ত সঞ্চালন"))[0], true);
+});
+test("units stay upright and are said in words, letters of algebra are left alone", () => {
+  const say = (t) => Auto.spoken(M.inline(t)); assert.equal(M.inline("a = 5 m/s2"), "$a =5$ m/s²"); assert.match(say("a = 5 m/s²"), /5 মিটার পার সেকেন্ড স্কয়ার/); assert.match(say("v = 20 ms^-1"), /20 মিটার পার সেকেন্ড$/); assert.match(say("m = 10 kg, F = 50 N"), /10 কেজি.*50 নিউটন/); assert.match(say("ঘনত্ব = 1000 kg/m³"), /কেজি পার ঘনমিটার/);
+  for (const t of ["2m + 3 = 7", "5 m = 10", "2 m/n", "5 g + 3 g", "a/s = 2"]) assert.doesNotMatch(say(t), /মিটার|গ্রাম|সেকেন্ড/, t);
+});
+test("every Class 7 and 8 topic has its own hand-written story and picture, and no two share one", () => {
+  const ids = new Set(), lines = new Set(), pics = new Set(); let n = 0; Props.parse.bad = undefined;
+  for (const [cls, sub, chs] of book.list) if (/^class-[78]$/.test(cls)) for (const [ch, topics] of chs) for (const topic of topics) {
+    const o = { cls, sub, ch, topic }, r = Tales.near(o); n++; assert.equal(r.length, 1, topic); const t = r[0]; assert.ok(t.own, topic); ids.add(t.id); lines.add(t.shots.map((s) => s.text).join()); pics.add(t.shots[2].set);
+    for (const s of t.shots) { const l = Props.parse(s.set); assert.ok(l.length, topic); for (const a of l) { assert.ok(a.x > 100 && a.x <= 1120, topic + " " + a.name); assert.ok(!/NaN|undefined/.test(Props.draw(a).svg) && Props.draw(a).svg.length > 20, topic + " " + a.name); } }
+  }
+  assert.equal(n, 433); assert.equal(ids.size, n); assert.equal(lines.size, n); assert.equal(pics.size, n); assert.equal(Props.parse.bad, undefined);
+});
+(0, eval)(readFileSync(path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "public/js/gemini.js"), "utf8"));
+test("a Gemini story goes around the solution and never changes it", () => {
+  const P = globalThis.Painter, v = globalThis.Auto.build({ kind: "math", title: "সমাধান কর: 2x + 5 = 19", solution: "2x + 5 = 19\nবা, 2x = 14\n∴ x = 7" }, { layout: "story", length: "normal", scenes: ["village"] }), core = (x) => JSON.stringify(x.beats.filter((b) => b.kind !== "story" || b.told).map((b) => [b.kind, b.text, b.caption, b.say, b.tag])), before = core(v), n = P.stepsOf(v).length, s = (when, step, more) => ({ when, step, place: "road", hero: true, others: [], pose: "talk", picture: "the hero " + when + step, motion: "walks", camera: "in", key: false, caption: "ক্যাপশন", say: "কথা", ...more });
+  const st = tidy({ title: "ক", cast: [], places: [{ id: "road", look: "a road" }], shots: [s("open", 0), s("open", 0, { thought: "হুম?" }), s("step", 2), s("step", 99), s("between", 3), s("end", 0), s("nonsense", 0, { place: "moon" })] }, n);
+  P.compose(v, st, "রায়হান"); assert.equal(core(v), before); assert.equal(v.beats[0].say, "কথা"); assert.ok(P.stepsOf(v).every((b) => b.shot)); assert.equal(new Set(v.beats.map((b) => b.id)).size, v.beats.length);
+  const end = v.beats.findIndex((b) => b.kind === "end"); assert.ok(v.beats[end - 1].gem); assert.equal(P.order(P.shotsOf(v))[0].length, 1); P.compose(v, st, "রায়হান"); assert.equal(core(v), before); assert.equal(v.beats.filter((b) => b.gem).length, 5);
+  const seen = tidy({ subject: "a road, 5 km", shots: [s("open", 0, { shows: "road 5 km long" })] }, n); assert.equal(seen.subject, "a road, 5 km"); P.compose(v, { ...seen, wish: "লাল গাড়ি" }, "রায়হান"); assert.equal(v.beats[0].shot.shows, "road 5 km long"); assert.equal(v.film.wish, "লাল গাড়ি");
+  assert.throws(() => tidy({ shots: [] }, 3), /অসম্পূর্ণ/);
+});
+test("a free story is played on the studio's own stage, with only things it can draw", () => {
+  const P = globalThis.Painter; assert.equal(P.stageOf("sromik.talk=সোজা গেলে হবে না!@84; dragon@60; nouka@60~.8!float; <b>x</b>; 🧊@50~2!shrink; hut@5; t=৫ m/s@62,40"), "sromik.talk=সোজা গেলে হবে না!@74; nouka@60~.8!float; 🧊@50~2!shrink; t=৫ m/s@62,40"); assert.equal(P.stageOf(undefined), "");
+  const v = globalThis.Auto.build({ kind: "math", title: "সময় কত?", solution: "t = 100/5\n∴ t = 20" }, { layout: "story", length: "normal", scenes: ["village"] }), s = (when, step, set) => ({ when, step, place: "a", hero: true, picture: "x", caption: "ক", say: "ক", scene: "river", move: "run", face: "none", set });
+  P.compose(v, tidy({ places: [{ id: "a", look: "" }], shots: [s("open", 0, "nouka@60"), s("step", 1, "t=১০০ ÷ ৫@62,40"), s("end", 0, "")] }, P.stepsOf(v).length), "রায়হান"); assert.equal(v.beats[0].set, "nouka@60"); assert.equal(v.beats[0].scene, "river"); assert.ok(P.stepsOf(v).every((b) => b.set && b.x === 20 && b.shot && !b.shot.url));
+});
