@@ -1,4 +1,4 @@
-# TenTen Reel Studio
+# Somadhan (সমাধান)
 
 MCQ, CQ বা অঙ্ক থেকে রিল ভিডিও। সব HTML, CSS আর JavaScript দিয়ে আঁকা, এই কম্পিউটারেই তৈরি হয়।
 

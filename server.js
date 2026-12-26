@@ -1,4 +1,4 @@
-// TenTen Reel Studio: a local web app. `npm start`, then open http://localhost:4310
+// Somadhan: a local web app. `npm start`, then open http://localhost:4310
 import http from "node:http";
 import { createHash, randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
@@ -91,6 +91,6 @@ async function handle(req, res) {
 }
 const server = http.createServer((req, res) => handle(req, res).catch((e) => { if (!Number.isInteger(e.code)) console.error(e); if (!res.headersSent) send(res, Number.isInteger(e.code) ? e.code : 500, { error: e.message }); else res.destroy(); }));
 server.requestTimeout = 0;
-server.listen(PORT, "127.0.0.1", () => console.log(`TenTen Reel Studio → http://localhost:${PORT}`));
+server.listen(PORT, "127.0.0.1", () => console.log(`Somadhan → http://localhost:${PORT}`));
 server.on("error", (e) => { console.error(e.code === "EADDRINUSE" ? `Port ${PORT} ব্যস্ত। PORT=4311 npm start দিয়ে চালাও।` : e.message); process.exit(1); });
 for (const s of ["SIGINT", "SIGTERM"]) process.on(s, () => { for (const j of jobs.values()) if (j.state === "run" && j.cancel) j.cancel(); process.exit(0); });
