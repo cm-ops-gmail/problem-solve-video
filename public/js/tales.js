@@ -34,7 +34,7 @@
   const secsOf = (sub) => (SEC.find(([re]) => re.test(sub || "x")) || SEC[SEC.length - 1])[1];
   // a key counts only from the start of a word; a very short one must be the whole word
   const cache = new Map();
-  function hit(text, k) { let re = cache.get(k); if (!re) cache.set(k, (re = new RegExp("(?:^|[^\\p{L}\\p{M}\\p{N}])" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + (k.length < 5 ? "(?:এর|ের|র|ে|তে|কে|ও|s)?(?![\\p{L}\\p{M}\\p{N}])" : ""), "u"))); return re.test(text); }
+  function hit(text, k) { if (!text.includes(k)) return false; let re = cache.get(k); if (!re) cache.set(k, (re = new RegExp("(?:^|[^\\p{L}\\p{M}\\p{N}])" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + (k.length < 5 ? "(?:এর|ের|র|ে|তে|কে|ও|s)?(?![\\p{L}\\p{M}\\p{N}])" : ""), "u"))); return re.test(text); }
   const best = (text, t) => t.keys.reduce((m, k) => (k.length > m && hit(text, k) ? k.length : m), 0);
   function find(o, n = 6) { // {cls, sub, ch, topic} -> the best stories first
     const a = norm(o.topic), b = norm(o.ch), S = secsOf(o.sub), r = [];
