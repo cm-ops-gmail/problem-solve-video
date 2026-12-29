@@ -49,7 +49,7 @@
     const last = /^(.{2,34}?)\s+(ও|এবং|and)\s+(.+)$/.exec(p[p.length - 1]); const it = [...p.slice(0, -1), ...(last ? [last[1], `${last[2]} ${last[3]}`] : [p[p.length - 1]])]; if (it.length < 3 || it.length > 8 || it.slice(0, -1).some((x) => x.length > 36 || /[।]/.test(x))) return null; return { lead: m[1], items: it };
   }
 
-  const prose = (t) => { const L = String(t || "").split("\n").filter((x) => x.trim() && !FIG.test(x)), eq = L.filter((l) => TABLE.test(l) ? 0 : /[^=<>!]=[^=]|\\frac|√|\\sqrt/.test(l) && !/[ঀ-৿]{3,}\s+[ঀ-৿]{2,}\s+[ঀ-৿]{2,}\s+[ঀ-৿]{2,}/.test(l.replace(/\$[^$]*\$/g, ""))).length, words = L.join(" ").replace(/\$[^$]*\$/g, "").match(/[ঀ-৿]{2,}|[A-Za-z]{3,}/g) || []; return L.length > 0 && words.length > 2 && eq <= L.length * 0.25; };
+  const prose = (t) => { const L = String(t || "").split("\n").filter((x) => x.trim() && !FIG.test(x)), eq = L.filter((l) => TABLE.test(l) ? 0 : /(?:^|[^=<>!])=[^=]|\\frac|√|\\sqrt/.test(l) && !/[ঀ-৿]{3,}\s+[ঀ-৿]{2,}\s+[ঀ-৿]{2,}\s+[ঀ-৿]{2,}/.test(l.replace(/\$[^$]*\$/g, ""))).length, words = L.join(" ").replace(/\$[^$]*\$/g, "").match(/[ঀ-৿]{2,}|[A-Za-z]{3,}/g) || []; return L.length > 0 && words.length > 2 && eq <= L.length * 0.25; };
 
   function tell(src, q, o) {
     const say = root.Auto.spoken, max = o.max * (o.story ? 2.3 : 2.7), beats = [], add = (b) => (beats.push(b), b), seen = new Set(), lit = new Set(), full = o.len !== "short", inline = root.Maths.inline;

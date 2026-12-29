@@ -21,7 +21,7 @@ test("word times: a pause in the voice is a pause on the screen", () => {
 });
 // ---------- the maker itself: the page's own files, run outside a browser ----------
 globalThis.window = globalThis; globalThis.Reel = { plainLen: (s) => String(s || "").replace(/\\[a-zA-Z]+/g, "x").replace(/[{}$\\^_]/g, "").length };
-for (const f of ["maths.js", "notes.js", "demos.js", "figures.js", "props.js", "compose.js", "examples.js", "tales.js", "tales/math.js", "tales/science.js", "tales/business.js", "tales/society.js", "drawn/class-6.js", "written/class-7.js", "written/class-8.js", "written/ssc.js", "stories.js", "auto.js"]) (0, eval)(readFileSync(path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "public/js", f), "utf8"));
+for (const f of ["maths.js", "notes.js", "demos.js", "figures.js", "props.js", "compose.js", "examples.js", "tales.js", "tales/math.js", "tales/science.js", "tales/business.js", "tales/society.js", "drawn/class-6.js", "written/class-7.js", "written/class-8.js", "written/ssc.js", "stories.js", "plots.js", "auto.js"]) (0, eval)(readFileSync(path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "public/js", f), "utf8"));
 const M = globalThis.Maths, make = (title, solution, length = "long") => globalThis.Auto.build({ kind: "math", title, solution }, { layout: "notebook", length, scenes: ["village"] }), texts = (v) => v.beats.map((b) => b.text || "").join("\n");
 test("a pasted solution that lost its fractions and roots gets them back, explained and checked", () => {
   const v = make("নিচের ভগ্নাংশগুলোর বর্গমূল নির্ণয় কর:\n(ক) ১৬৪", "ভগ্নাংশটির লব ১ এর বর্গমূল = ১= ১\nএবং হর ৬৪ এর বর্গমূল =৬৪ = ৮\n∴ ১৬৪ এর বর্গমূল = ১৬৪ = ১৮\n∴ নির্ণেয় বর্গমূল ১৮ (উত্তর)"), t = texts(v);
@@ -139,4 +139,32 @@ test("a free story is played on the studio's own stage, with only things it can 
   const P = globalThis.Painter; assert.equal(P.stageOf("sromik.talk=সোজা গেলে হবে না!@84; dragon@60; nouka@60~.8!float; <b>x</b>; 🧊@50~2!shrink; hut@5; t=৫ m/s@62,40"), "sromik.talk=সোজা গেলে হবে না!@74; nouka@60~.8!float; 🧊@50~2!shrink; t=৫ m/s@62,40"); assert.equal(P.stageOf(undefined), "");
   const v = globalThis.Auto.build({ kind: "math", title: "সময় কত?", solution: "t = 100/5\n∴ t = 20" }, { layout: "story", length: "normal", scenes: ["village"] }), s = (when, step, set) => ({ when, step, place: "a", hero: true, picture: "x", caption: "ক", say: "ক", scene: "river", move: "run", face: "none", set });
   P.compose(v, tidy({ places: [{ id: "a", look: "" }], shots: [s("open", 0, "nouka@60"), s("step", 1, "t=১০০ ÷ ৫@62,40"), s("end", 0, "")] }, P.stepsOf(v).length), "রায়হান"); assert.equal(v.beats[0].set, "nouka@60"); assert.equal(v.beats[0].scene, "river"); assert.ok(P.stepsOf(v).every((b) => b.set && b.x === 20 && b.shot && !b.shot.url));
+});
+
+// ---------- stories that grow out of the question ----------
+const nfc = (s) => s.normalize("NFC"), storyOf = (q, extra = {}) => globalThis.Auto.build(q, { layout: "story", length: "normal", scenes: ["village"], stories: Stories.list.map((s) => s.id), topic: null, turn: 0, ...extra });
+test("the question's numbers get their right names, and what is asked is understood", () => {
+  for (const [q, want, goal, id] of [
+    ["একটি ট্রেন 60 km/h বেগে 3 ঘণ্টায় কত দূর যাবে?", "বেগ=60 km/h সময়=3 ঘণ্টা", "দূরত্ব", "travel"],
+    ["৫০০ টাকার ৪ বছরের সরল মুনাফা ১০০ টাকা হলে মুনাফার হার কত?", "আসল=৫০০ টাকা সময়=৪ বছর সরল মুনাফা=১০০ টাকা", "মুনাফার হার", "bank"],
+    ["একটি দ্রব্য ৩৮০ টাকায় বিক্রয় করায় ২০ টাকা ক্ষতি হলো। ক্রয়মূল্য কত?", "বিক্রয়মূল্য=৩৮০ টাকা ক্ষতি=২০ টাকা", "ক্রয়মূল্য", "shop"],
+    ["10 kg ভরের বস্তুর উপর 50 N বল প্রয়োগ করলে ত্বরণ কত?", "ভর=10 kg বল=50 N", "ত্বরণ", "force"],
+    ["পিতার বয়স ৪৫ বছর ও পুত্রের বয়স ১৫ বছর। তাদের বয়সের অনুপাত কত?", "পিতার বয়স=৪৫ বছর পুত্রের বয়স=১৫ বছর", "অনুপাত", "age"],
+    ["রহিম সাহেব ব্যাংকে ১০,০০০ টাকা রাখলেন। ৫% হারে ২ বছর পর কত টাকা মুনাফা পাবেন?", "আসল=১০,০০০ টাকা হার=৫% সময়=২ বছর", "মুনাফা", "bank"]]) {
+    assert.equal(Plots.facts(q).map((f) => f.label + "=" + f.value).join(" "), nfc(want)); assert.equal(Plots.goal(q), nfc(goal)); assert.equal(Plots.pick({ title: q, solution: "", prose: false }), "p-num-" + id);
+  }
+});
+test("a number problem is lived through: need, plan, the used numbers light up, the real answer ends it", () => {
+  const v = storyOf({ kind: "math", title: "একটি ট্রেন 60 km/h বেগে 3 ঘণ্টায় কত দূর যাবে?", solution: "দূরত্ব = বেগ × সময়\n= 60 × 3\n= 180 km\nউত্তর: 180 km" }), k = v.beats.map((b) => b.kind), use = v.beats.find((b) => /60 \\times 3/.test(b.text || "")), last = v.beats.filter((b) => b.kind === "story").at(-2);
+  assert.equal(v.story, "p-num-travel"); assert.equal(k[0], "story"); assert.ok(k.indexOf("question") > 0 && k.indexOf("question") < k.indexOf("write")); assert.equal((use.set.match(/facton=/g) || []).length, 2); assert.match(v.beats.find((b) => b.kind === "answer").set, /goalok=180 km/); assert.match(last.caption, /180 km/);
+});
+test("every situation can be drawn, says nothing broken and leaves the solution alone", () => {
+  const S = { num: ["দৈর্ঘ্য ৩০ মিটার ও প্রস্থ ২০ মিটার হলে ক্ষেত্রফল কত?", "ক্ষেত্রফল = ৩০ × ২০\n= ৬০০\nউত্তর: ৬০০ বর্গমিটার"], key: ["$x^2=4$ সমাধান করো।", "x² = 4\nx = 2\nউত্তর: x = 2"], why: ["শব্দ কীভাবে চলে?", "শব্দ মাধ্যমের কণার কম্পনে চলে।\nবাতাস না থাকলে শব্দ চলে না।"], duel: ["কোনটি মৌলিক সংখ্যা?", "৭ এর উৎপাদক কেবল ১ ও ৭।"] }, words = (v) => v.beats.filter((b) => b.kind !== "story" || b.told).map((b) => b.text || b.caption || ""), pick = Plots.pick; assert.ok(Plots.ids.length >= 30);
+  try { for (const id of Plots.ids) for (const length of ["short", "normal", "long"]) {
+    Plots.pick = () => id; Props.parse.bad = null; const [title, solution] = S[id.split("-")[1]], q = /duel/.test(id) ? { kind: "mcq", title, solution, options: { "ক": "৪", "খ": "৭", "গ": "৯", "ঘ": "৬" }, answer: "খ" } : { kind: "math", title, solution }, v = storyOf(q, { length }), all = JSON.stringify(v.beats);
+    assert.equal(v.story, id); assert.doesNotMatch(all, /\{[ABNGRT]\}|undefined|NaN/, id); for (const b of v.beats) if (b.set) assert.ok(Props.parse(b.set).length, id); assert.ok(!Props.parse.bad, id + " " + Props.parse.bad); const t = words(v).join(" ").replace(/[*$]/g, ""); for (const w of /why|duel/.test(id) ? nfc(solution).split(/\s+/) : ["উত্তর"]) assert.ok(nfc(t).includes(w), id + " " + w);
+  } } finally { Plots.pick = pick; }
+});
+test("a grave topic is told without jokes or a party", () => {
+  const v = storyOf({ kind: "math", title: "বাল্যবিবাহের কারণ ব্যাখ্যা করো।", solution: "দারিদ্র্য বাল্যবিবাহের প্রধান কারণ।\nসামাজিক নিরাপত্তার অভাবও একটি কারণ।" }); assert.ok(v.beats.every((b) => b.fx !== "party" && b.pose !== "celebrate")); assert.equal(v.story, "p-why-yard");
 });

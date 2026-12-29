@@ -124,10 +124,12 @@ for (const [f, layout] of [["page.json", "notebook"], ["story.json", "story"]]) 
 
 test("a situation can be changed for the open video, and the hero's name follows", async () => {
   const lines = () => g.evaluate(() => JSON.stringify(Studio.cur().video.beats.filter((b) => b.kind !== "story").map((b) => b.text || ""))), was = await lines();
-  assert.equal(await g.evaluate(() => document.querySelectorAll("#tales .scn").length), await g.evaluate(() => Stories.list.length));
+  assert.equal(await g.evaluate(() => document.querySelectorAll("#tales .scn").length), await g.evaluate(() => Stories.list.length + 1));
   assert.equal(await g.evaluate(() => document.querySelectorAll("#tales em").length), 1, "the open video's situation is marked");
   await g.evaluate(() => { const o = document.querySelector('#tales [data-id="boat"]'); if (o.classList.contains("on")) o.click(); }); await g.evaluate(() => document.querySelector('#tales [data-id="boat"]').click());
   await until(() => Studio.cur().video.story === "boat" && Studio.reel.items.some((i) => i.s.prop === "boat" && i.s.guest)); assert.equal(await lines(), was);
+  await g.evaluate(() => document.querySelector('#tales [data-id="plot"]').click()); await until(() => Plots.has(Studio.cur().video.story)); assert.equal(await lines(), was); assert.equal(await g.evaluate(() => document.querySelector("#tales em").closest(".scn").dataset.id), "plot"); // and back again
+  await g.evaluate(() => { const o = document.querySelector('#tales [data-id="boat"]'); if (o.classList.contains("on")) o.click(); }); await g.evaluate(() => document.querySelector('#tales [data-id="boat"]').click()); await until(() => Studio.cur().video.story === "boat" && Studio.reel.items.some((i) => i.s.prop === "boat"));
   await g.evaluate(() => { for (let t = 0; t < Studio.reel.total; t += 0.7) Studio.show(t); });
   await g.evaluate(() => { const c = People.lib.characters[0]; c.poses = { neutral: c.ref }; });
   await g.focus("#hero input"); await g.type("#hero input", "ray"); await g.keyboard.press("Enter"); await until(() => /Rayhan/.test(JSON.stringify(Studio.cur().video.beats)));

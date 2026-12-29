@@ -261,6 +261,7 @@
       const b = it.beat;
       cur = { scene: pool.has(b.scene) ? b.scene : cur.scene, pose: b.pose || (b.kind === "story" ? "neutral" : cur.pose), x: Number.isFinite(b.x) ? b.x : cur.x, size: Number.isFinite(b.size) ? b.size : cur.size };
       const same = cur.scene === (it.i ? items[it.i - 1].s.scene : cur.scene); cur.prop = b.prop ? (b.prop === "none" ? "" : b.prop) : same && it.i ? items[it.i - 1].s0.prop : ""; cur.guest = b.guest ? (b.guest === "none" ? "" : b.guest) : same && it.i ? items[it.i - 1].s0.guest : "";
+      if (b.kind === "story" && !b.face) cur = { ...cur, x: 50 + (cur.x - 50) * 0.9 };
       it.s0 = cur; it.s = cur;
       if (cur.prop === "boat" && (poses.seat || poses.sit) && SEATED[cur.pose]) it.s = { ...cur, pose: SEATED[cur.pose] }; if (cur.prop === "umbrella" && (poses.umbrella || poses.umbrellarun) && WET[cur.pose]) it.s = { ...cur, pose: WET[cur.pose] };
       const burst = story && (b.kind === "question" ? "ask" : b.kind === "answer" && Object.keys(project.options || {}).length ? "win" : "");
@@ -274,10 +275,12 @@
       it.swapScene = !!p && p.s.scene !== it.s.scene; if (it.swapScene) it.how = ["whip", "iris", "zoom"][cut++ % 3];
       const px = p ? p.endX : it.s.x; it.fromX = px; it.endX = b.move === "walk" ? it.s.x + 14.7 : it.s.x;
     });
+    // a story shot is larger than the frame, so its things and people stand a little closer to the middle than written
+    const inside = (set) => String(set || "").replace(/(^|;)(\s*)([^;@]*)@(-?[\d.]+)/g, (m, a, sp, name, x) => (/^(?:river|road|mati|crack|field)/.test(name) ? m : `${a}${sp}${name}@${(50 + ((+x > 84 ? 84 + (x - 84) * 0.45 : +x) - 50) * 0.88).toFixed(1)}`));
     const camAt = (it, lt) => { const c = it.cam, z = c.z + c.dz * lt, x = -(z - 1) * c.x, y = -(z - 1) * c.y; return [x, y, z]; };
 
     // ---------- scene card ----------
-    let world, burst, burstT, rayA, rayB, beam, dust = [], ghostEl, ghostCv, scenes = {}, bgs = {}, charEl, charCv, charSh, inset, insetCv, shots = [], dim, grid, diaHost, backEl, backTick, hullEl, brolly, panels = [], setEl, setAct, mateEl, mateCv, faceEl, faceBg, faceCv;
+    let cold, warm, world, burst, burstT, rayA, rayB, beam, dust = [], ghostEl, ghostCv, scenes = {}, bgs = {}, charEl, charCv, charSh, inset, insetCv, shots = [], dim, grid, diaHost, backEl, backTick, hullEl, brolly, panels = [], setEl, setAct, mateEl, mateCv, faceEl, faceBg, faceCv;
     if (story) {
       const bg = mk("r-bg"), top = mk("r-top"); world = mk("r-world", top);
       for (const id of new Set(items.map((x) => x.s.scene))) {
@@ -288,7 +291,7 @@
       burst = mk("r-burst", world); rayA = mk("r-rays", burst); rayA.style.backgroundImage = `url(${rays("#f4511e", "#ff7a3d")})`; rayB = mk("r-rays", burst); rayB.style.backgroundImage = `url(${rays("#0f8f4a", "#24b765")})`;
       const uses = (f) => items.some((x) => f(x.s));
       if (root.Props && items.some((it) => it.beat.set)) { // what is drawn for this topic: one layer behind the hero; a set shown in several beats just stays
-        setEl = mk("r-set", world); setAct = root.Props.stage(setEl); await root.Props.ready(); let run = null, last = null; for (const it of items) { const b = it.beat; if (it.burst || !b.set || b.demo) { if (!b.face) last = null; run = null; continue; } if (!run || run.set !== b.set || run.scene !== it.s.scene) { run = { set: b.set, scene: it.s.scene, from: it.start, prev: last && last.scene === it.s.scene ? last : null }; } it.set = run; run.end = it.end; last = run; } setAct.order([...new Set(items.filter((x) => x.set).map((x) => x.beat.set))]); }
+        setEl = mk("r-set", world); setAct = root.Props.stage(setEl); await root.Props.ready(); let run = null, last = null; for (const it of items) { const b = it.beat, set = b.kind === "story" ? inside(b.set) : b.set; it.setText = set; if (it.burst || !b.set || b.demo) { if (!b.face) last = null; run = null; continue; } if (!run || run.set !== set || run.scene !== it.s.scene) { run = { set, scene: it.s.scene, from: it.start, prev: last && last.scene === it.s.scene ? last : null }; } it.set = run; run.end = it.end; last = run; } setAct.order([...new Set(items.filter((x) => x.set).map((x) => x.setText))]); }
       if (uses((s) => s.prop === "boat")) { backEl = mk("r-prop back", world, root.Stories.water); backTick = root.Scenes.animator(backEl); }
       if (uses((s) => s.guest)) { mateEl = mk("r-char mate", world); mateCv = document.createElement("canvas"); mateEl.appendChild(mateCv); for (const it of items) if (it.s.guest) { const kind = it.s.prop === "boat" ? "boat" : "shop", key = (it.mate = matePic(it.s.guest) ? it.s.guest : kind + it.s.guest); if (mate[key]) continue; const u = matePic(it.s.guest); if (u && (await load(u))) mate[key] = sticker(await load(u)); else { const i = new Image(); i.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(root.Stories.person(kind, it.s.guest)); await i.decode(); mate[key] = sticker(i); } } }
       charSh = mk("r-shadow", world); ghostEl = mk("r-char", world); ghostEl.style.pointerEvents = "none"; ghostCv = document.createElement("canvas"); ghostEl.appendChild(ghostCv); charEl = mk("r-char", world); charCv = document.createElement("canvas"); charEl.appendChild(charCv); if (backEl) hullEl = mk("r-prop hull", world, root.Stories.boat); if (uses((s) => s.prop === "umbrella")) brolly = mk("r-prop brolly", hasChar ? world : top, root.Stories.umbrella);
@@ -298,7 +301,7 @@
       if (items.some((x) => x.beat.kind === "story" && x.beat.face)) { faceEl = mk("r-face", top); faceBg = mk("r-rays", faceEl); if (hasChar) { faceCv = document.createElement("canvas"); faceEl.appendChild(faceCv); } }
       // the picture beside the hero that shows what is being said; it stays while the lines keep the same one
       let run = null; for (const it of items) { const b = it.beat; if (b.kind !== "story" || !b.demo || b.face || it.s.guest) { run = null; continue; } const key = b.demo === "img" ? "img" + b.img : b.demo; if (!run || run.key !== key) { const own = b.demo === "img" ? safeUrl(b.img) : "", d = own ? { html: `<img src="${esc(own)}">`, tick() {} } : root.Demos ? root.Demos.make(b.demo) : null; if (!d) { run = null; continue; } run = { key, from: it.start, tick: d.tick, el: mk("r-demo", top, d.html) }; panels.push(run); } it.demo = run; }
-      mk("r-vig", top); burstT = mk("r-bt", top);
+      cold = mk("r-mood cold", top); warm = mk("r-mood warm", top); mk("r-vig", top); burstT = mk("r-bt", top);
       { // one picture may last over several beats: its camera and its clip go on through all of them
         const D = root.Drawn, docs = new Map(); if (D) await Promise.all(items.map(async (x) => { const a = x.beat.shot; if (a && !safeUrl(a.url) && D.safe(a.art) && !docs.has(a.art)) { docs.set(a.art, null); docs.set(a.art, await D.load(a.art)); } })); const seen = (a) => a && (safeUrl(a.url) || docs.get(a.art)); // a painted picture, or a scene drawn by code
         const box = items.some((x) => seen(x.beat.shot)) ? mk("r-shots", top) : null; let run = null; for (const it of items) { const b = it.beat, s = seen(b.shot) && !it.burst && b.kind !== "end" && b.demo !== "img" && !(b.draw && b.draw.length) ? b.shot : null; if (!s) { run = null; continue; } if (!run || run.id !== s.id) { run = { id: s.id, s, from: it.start, el: mk("r-shot", box) }; shots.push(run); } run.end = it.end; it.shot = run; }
@@ -401,19 +404,19 @@
     }
 
     // ---------- overlays ----------
-    const LOW = 210; // in a story beat nothing is below the scene card, so it comes down to the middle
+    const LOW = 189, zoomOf = (x) => (x && x.beat.kind === "story" ? (x.shot ? 1.0589 : 1.2) : 1); // in a story beat nothing is below the scene card: it grows to the full width and comes down to the middle
     const caps = [], over = [];
     for (const it of items) {
       const b = it.beat;
-      if (story && b.caption && b.kind === "story") { const m = b.told ? null : /^([^:“"]{1,22}):\s*(.+)$/s.exec(b.caption); const c = mk("r-cap", stage, `<div class="in">${m ? `<span class="who">${esc(m[1])}:</span> ${words(m[2])}` : words(b.caption)}</div>`); c.style.top = 1062 + LOW + "px"; { const box = c.firstChild; for (let fs = 52; fs > 28 && box.offsetHeight > 470; ) box.style.fontSize = (fs -= 3) + "px"; box.querySelectorAll(".katex").forEach((k) => { if (k.offsetWidth > 850) k.style.fontSize = ((1.1 * 850) / k.offsetWidth).toFixed(3) + "em"; }); } edit(c.firstChild, b.id + ":caption"); let sum = 0; const ws2 = [...c.querySelectorAll(".w")].map((e) => { const from = sum; sum += Math.max(2, e.textContent.length + 1); return { e, from }; }); caps.push({ it, el: c, ws: ws2.map((x) => ({ e: x.e, at: x.from / sum })) }); }
+      if (story && b.caption && b.kind === "story") { const m = b.told ? null : /^([^:“"]{1,22}):\s*(.+)$/s.exec(b.caption); const c = mk("r-cap", stage, `<div class="in">${m ? `<span class="who">${esc(m[1])}:</span> ${words(m[2])}` : words(b.caption)}</div>`); c.style.top = "1322px"; { const box = c.firstChild; for (let fs = 52; fs > 28 && box.offsetHeight > 470; ) box.style.fontSize = (fs -= 3) + "px"; box.querySelectorAll(".katex").forEach((k) => { if (k.offsetWidth > 850) k.style.fontSize = ((1.1 * 850) / k.offsetWidth).toFixed(3) + "em"; }); } edit(c.firstChild, b.id + ":caption"); let sum = 0; const ws2 = [...c.querySelectorAll(".w")].map((e) => { const from = sum; sum += Math.max(2, e.textContent.length + 1); return { e, from }; }); caps.push({ it, el: c, ws: ws2.map((x) => ({ e: x.e, at: x.from / sum })) }); }
       let chipEnd = 0;
-      if (story && b.chip) { const c = edit(mk("r-chip", jobs.top, rich(b.chip)), b.id + ":chip"); c.style.background = CHIP[b.chipColor] || CHIP.red; chipEnd = 28 + c.offsetWidth; const near = (x) => x && x.beat.kind === "story" && x.beat.chip === b.chip; over.push({ it, el: c, type: "chip", kept: near(items[it.i - 1]), stays: near(items[it.i + 1]) }); }
+      if (story && b.chip) { const c = edit(mk("r-chip", jobs.top, rich(b.chip)), b.id + ":chip"); c.style.background = CHIP[b.chipColor] || CHIP.red; chipEnd = 84 + c.offsetWidth; const near = (x) => x && x.beat.kind === "story" && x.beat.chip === b.chip; over.push({ it, el: c, type: "chip", kept: near(items[it.i - 1]), stays: near(items[it.i + 1]) }); }
       if (story && b.kind === "story" && b.note) over.push({ it, el: edit(mk("r-stick" + (it.s.x > 50 ? " left" : ""), jobs.top, rich(b.note)), b.id + ":note"), type: "stick" });
       if (story && b.bubble && b.bubble.text && !(it.shot && it.shot.art)) { // a scene drawn by code has its own thought bubble
         const e = mk("r-bub", jobs.top), tx = edit(mk("tx", e, rich(b.bubble.text)), b.id + ":bubble"), th = b.bubble.kind === "thought"; css(tx, { maxWidth: 520, padding: th ? "56px 74px 62px" : "30px 44px 28px", width: "max-content" });
         const w = tx.offsetWidth, h = tx.offsetHeight, left = it.s.x > 50; // the bubble opens towards the empty side
         const im = hasChar ? pose(it.s.pose) : null, side = (im ? Math.min(230, (610 * it.s.size * im.naturalWidth) / im.naturalHeight / 2) * 0.62 : 110 * it.s.size) + 24, cx = (it.s.x / 100) * 1020;
-        const bx = it.s.guest ? clamp(cx - w * 0.45, 24, 996 - w) : left ? clamp(cx - side - w, 24, 996 - w) : clamp(cx + side, 24, 996 - w), by = chipEnd + 12 > bx ? 112 : 48, tailX = clamp((it.s.guest ? cx + side * 0.95 : cx + (left ? -side : side) * 0.9) - bx, 70, w - 70);
+        const bx = it.s.guest ? clamp(cx - w * 0.45, 72, 948 - w) : left ? clamp(cx - side - w, 72, 948 - w) : clamp(cx + side, 72, 948 - w), by = chipEnd + 12 > bx ? 112 : 48, tailX = clamp((it.s.guest ? cx + side * 0.95 : cx + (left ? -side : side) * 0.9) - bx, 70, w - 70);
         let d = "";
         if (th) { const n = Math.max(4, Math.round(w / 105)), m = Math.max(2, Math.round(h / 95)), ix = w * 0.07, iy = h * 0.13, P = []; for (let i = 0; i <= n; i++) P.push([ix + ((w - 2 * ix) * i) / n, iy]); for (let i = 1; i <= m; i++) P.push([w - ix, iy + ((h - 2 * iy) * i) / m]); for (let i = 1; i <= n; i++) P.push([w - ix - ((w - 2 * ix) * i) / n, h - iy]); for (let i = 1; i < m; i++) P.push([ix, h - iy - ((h - 2 * iy) * i) / m]); d = `M${P[0]}` + P.slice(1).concat([P[0]]).map((p, i) => { const a = P[i], r = Math.hypot(p[0] - a[0], p[1] - a[1]) * 0.6; return `A${r} ${r} 0 0 1 ${p[0]} ${p[1]}`; }).join(""); }
         else d = `M28 0H${w - 28}Q${w} 0 ${w} 28V${h - 28}Q${w} ${h} ${w - 28} ${h}H${tailX + 26}L${tailX + (left ? 30 : -30)} ${h + 52}L${tailX - 26} ${h}H28Q0 ${h} 0 ${h - 28}V28Q0 0 28 0z`;
@@ -463,7 +466,7 @@
       else if (it.burst && lone) it.a = it.b = { x: 540, y: 800, s: 400, hero: 1 };
       else if (story) it.a = it.b = { x: 962, y: 1036, s: 140 };
       else it.a = it.b = { x: 850, y: Math.min(1700, headEnd - it.scroll + 40), s: 150 };
-      last = it.b;
+      if (story && b.kind === "story") { const k = zoomOf(it), g = (p) => ({ ...p, x: 540 + (p.x - 540) * k, y: 563 + LOW + (p.y - 563 - LOW) * k, s: p.s * k }); it.a = it.b = g(it.a); } last = it.b;
     }
     // sounds for the mixer
     items.forEach((it, i) => {
@@ -555,7 +558,8 @@
       // scene
       let ch = null;
       if (story) {
-        const lowOf = (x) => (x && x.beat.kind === "story" ? LOW : 0), dy = `translateY(${mix(lowOf(prev || it), lowOf(it), trans).toFixed(1)}px)`; jobs.top.style.transform = jobs.frame.style.transform = dy;
+        const lowOf = (x) => (x && x.beat.kind === "story" ? LOW : 0), dy = `translateY(${mix(lowOf(prev || it), lowOf(it), trans).toFixed(1)}px)`, grow = mix(zoomOf(prev || it), zoomOf(it), trans); jobs.top.style.transform = jobs.frame.style.transform = `${dy} scale(${grow.toFixed(4)})`;
+        for (const [m, e] of [["tense", cold], ["warm", warm]]) { const on = (x) => +!!(x && x.beat.light === m && !x.burst); show(e, mix(on(prev), on(it), clamp(lt / 0.8)) * (m === "warm" ? 0.85 + 0.15 * Math.sin(t * 1.7) : 1)); }
         const sk = it.swapScene ? clamp(lt / (it.how === "whip" ? 0.6 : 0.75)) : 1, e = io(sk), fx = 100 + (it.s.x / 100) * 1020;
         for (const id in scenes) {
           const S = scenes[id], now = it.s.scene === id, was = sk < 1 && prev.s.scene === id, o = now || was ? 1 : 0; let tf = "", clip = "none", op = o;
@@ -586,7 +590,7 @@
         const shot = paintShots(it, prev, t); void shot;
         for (const p of panels) { // slides to the side the hero has left
           const now = it.demo === p, was = !now && prev && prev.demo === p, first = now && t - p.from < lt + 0.001, k = now ? (first ? clamp((lt - 0.25) / 0.5) : 1) : was ? 1 - clamp(lt / 0.22) : 0; show(p.el, clamp(k * 2.5)); if (!k) continue;
-          const side = (x) => (x.s.x > 50 ? 34 : 516), a = now ? side(it) : side(prev), px = now && !first && prev ? mix(side(prev), a, io(lt / 0.9)) : a; p.tick(p.el, t - p.from - 0.3);
+          const side = (x) => (x.s.x > 50 ? 74 : 468), a = now ? side(it) : side(prev), px = now && !first && prev ? mix(side(prev), a, io(lt / 0.9)) : a; p.tick(p.el, t - p.from - 0.3);
           p.el.style.transform = `translate(${px.toFixed(1)}px,${(128 + Math.sin(t * 1.3) * 5).toFixed(1)}px) rotate(${((a < 300 ? -1.4 : 1.4) + (1 - k) * 7).toFixed(2)}deg) scale(${(now ? mix(0.5, 1, back(k)) : mix(0.8, 1, k)).toFixed(4)})`;
         }
         if (setEl) { const R = it.set, o = R ? 1 : prev && prev.set ? 1 - clamp(lt / 0.25) : 0; show(setEl, o * (1 - dk)); if (o > 0) { const Q = R || prev.set, P0 = Q.prev; setAct.show(Q.set, t - Q.from, P0 && P0.set, P0 ? P0.end - P0.from : 0, scenes[Q.scene].ground); } }
@@ -614,7 +618,7 @@
         const on = o.it.i === i;
         if (o.type === "conf") { const T = lt - 0.5, live = on && T > 0 && T < 3.2; show(o.el, live ? clamp((3.2 - T) / 0.6) * clamp((T - 0.03) / 0.12) : 0); if (live) for (const p of o.ps) p.p.style.transform = `translate(${(p.x + Math.cos(p.a) * p.v * (1 - Math.exp(-1.6 * T)) * 0.62).toFixed(1)}px,${((story ? 900 : 1100) + Math.sin(p.a) * p.v * 0.62 * (1 - Math.exp(-1.6 * T)) + 330 * T * T).toFixed(1)}px) rotate(${(T * p.s * 90).toFixed(0)}deg) scaleY(${Math.cos(T * p.s * 2).toFixed(2)})`; continue; }
         const d = o.type === "bubble" ? 0.4 : o.type === "fx" ? 0.6 : o.type === "stick" ? 0.9 : 0.15, k = on ? (o.kept ? 1 : clamp((lt - d) / 0.38)) : 0; show(o.el, k > 0 ? (o.stays ? 1 : clamp((it.end - t) / 0.15)) : 0); if (!k) continue;
-        if (o.type === "fx" && b.face) { css(o.el, { left: 850, top: 70 }); o.el.style.transform = `scale(${back(k).toFixed(3)}) translateY(${(Math.sin(t * 3) * 9).toFixed(1)}px)`; } else if (o.type === "fx") { const hx = ch ? ch.x - 100 : (it.s.x / 100) * 1020, hy = ch ? ch.top : 520; css(o.el, { left: clamp(hx + (b.bubble && b.bubble.text ? (it.s.x > 50 ? 70 : -190) : 90), 10, 900), top: Math.max(14, hy - 30) }); o.el.style.transform = `scale(${back(k).toFixed(3)}) translateY(${(Math.sin(t * 3) * 9).toFixed(1)}px) rotate(${(Math.sin(t * 2.3) * 8).toFixed(1)}deg)`; }
+        if (o.type === "fx" && b.face) { css(o.el, { left: 810, top: 70 }); o.el.style.transform = `scale(${back(k).toFixed(3)}) translateY(${(Math.sin(t * 3) * 9).toFixed(1)}px)`; } else if (o.type === "fx") { const hx = ch ? ch.x - 100 : (it.s.x / 100) * 1020, hy = ch ? ch.top : 520; css(o.el, { left: clamp(hx + (b.bubble && b.bubble.text ? (it.s.x > 50 ? 70 : -190) : 90), 70, 840), top: Math.max(14, hy - 30) }); o.el.style.transform = `scale(${back(k).toFixed(3)}) translateY(${(Math.sin(t * 3) * 9).toFixed(1)}px) rotate(${(Math.sin(t * 2.3) * 8).toFixed(1)}deg)`; }
         else o.el.style.transform = `scale(${back(k).toFixed(3)})${o.type === "stick" ? ` rotate(${(-3 + (1 - k) * -8).toFixed(2)}deg)` : o.type === "bubble" ? ` translateY(${(Math.sin(t * 1.7) * 4).toFixed(1)}px)` : ""}`;
       }
 
@@ -626,7 +630,7 @@
       if (A.hero) { hy -= 14; if (b.move === "hop" || b.move === "shock") hy -= Math.abs(Math.sin(lt * 5)) * 90 * Math.exp(-lt * 0.5); if (b.move === "think") rot -= 9; }
       if (b.kind === "answer" || b.fx === "party") hy -= Math.abs(Math.sin(lt * 5.2)) * 46 * Math.exp(-lt * 0.9);
       tt.style.transform = `translate(${(p.x - 100).toFixed(2)}px,${(p.y - 100 - (A.hero ? p.s * 0.38 : 0)).toFixed(2)}px) scale(${(p.s / 200).toFixed(4)})`;
-      if (brolly && !hasChar) { const um = A.hero && !it.burst && it.s.prop === "umbrella" && !b.face; show(brolly, um ? 1 : 0); if (um) brolly.style.transform = `translate(${(p.x - 30 - 260).toFixed(2)}px,${(p.y - 128 - LOW - p.s * 1.38 - 60 + hy).toFixed(2)}px) rotate(${(Math.sin(t * 1.4) * 1.5 + 3).toFixed(2)}deg)`; }
+      if (brolly && !hasChar) { const um = A.hero && !it.burst && it.s.prop === "umbrella" && !b.face; show(brolly, um ? 1 : 0); if (um) brolly.style.transform = `translate(${(510 + (p.x - 540) / 1.2 - 260).toFixed(2)}px,${(435 + (p.y - 563 - LOW - p.s * 1.38 - 60 + hy) / 1.2).toFixed(2)}px) rotate(${(Math.sin(t * 1.4) * 1.5 + 3).toFixed(2)}deg)`; }
       tt.style.filter = b.kind === "story" && b.face === "gray" ? "grayscale(1)" : ""; if (A.hero && it.s.prop === "boat") hy += bob(t);
       if (story) show(tt, 1 - mix(prev ? +!!(prev.shot && prev.beat.kind === "story") : +!!(it.shot && inStory), +!!(it.shot && inStory), clamp(lt / 0.3))); // a painted shot has its own people
       sp.style.transform = `translateY(${hy.toFixed(2)}px) rotate(${rot.toFixed(2)}deg) scale(${(1 + tk * 0.035).toFixed(4)},${(1 - tk * 0.045).toFixed(4)})`; sp.style.backgroundPosition = blink(t) ? "100% 0" : "0 0"; tsh.style.transform = `scale(${clamp(1 + hy / 160, 0.5, 1.1).toFixed(3)})`;
