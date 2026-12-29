@@ -21,7 +21,7 @@ test("word times: a pause in the voice is a pause on the screen", () => {
 });
 // ---------- the maker itself: the page's own files, run outside a browser ----------
 globalThis.window = globalThis; globalThis.Reel = { plainLen: (s) => String(s || "").replace(/\\[a-zA-Z]+/g, "x").replace(/[{}$\\^_]/g, "").length };
-for (const f of ["maths.js", "notes.js", "demos.js", "figures.js", "props.js", "scenes.js", "places.js", "more-places.js", "own-places.js", "own-lands.js", "own-rest.js", "where.js", "place.js", "compose.js", "examples.js", "tales.js", "tales/math.js", "tales/science.js", "tales/business.js", "tales/society.js", "drawn/class-6.js", "written/class-7.js", "written/class-8.js", "written/ssc.js", "written/ssc-2.js", "written/hsc-physics-1.js", "written/hsc-physics-2.js", "written/hsc-chemistry-1.js", "stories.js", "plots.js", "auto.js"]) (0, eval)(readFileSync(path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "public/js", f), "utf8"));
+for (const f of ["maths.js", "notes.js", "demos.js", "figures.js", "props.js", "scenes.js", "places.js", "more-places.js", "own-places.js", "own-lands.js", "own-rest.js", "where.js", "place.js", "compose.js", "examples.js", "tales.js", "tales/math.js", "tales/science.js", "tales/business.js", "tales/society.js", "drawn/class-6.js", "written/class-7.js", "written/class-8.js", "written/ssc.js", "written/ssc-2.js", "written/hsc-physics-1.js", "written/hsc-physics-2.js", "written/hsc-chemistry-1.js", "written/hsc-chemistry-2.js", "stories.js", "plots.js", "auto.js"]) (0, eval)(readFileSync(path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "public/js", f), "utf8"));
 const M = globalThis.Maths, make = (title, solution, length = "long") => globalThis.Auto.build({ kind: "math", title, solution }, { layout: "notebook", length, scenes: ["village"] }), texts = (v) => v.beats.map((b) => b.text || "").join("\n");
 test("a pasted solution that lost its fractions and roots gets them back, explained and checked", () => {
   const v = make("নিচের ভগ্নাংশগুলোর বর্গমূল নির্ণয় কর:\n(ক) ১৬৪", "ভগ্নাংশটির লব ১ এর বর্গমূল = ১= ১\nএবং হর ৬৪ এর বর্গমূল =৬৪ = ৮\n∴ ১৬৪ এর বর্গমূল = ১৬৪ = ১৮\n∴ নির্ণেয় বর্গমূল ১৮ (উত্তর)"), t = texts(v);
@@ -65,10 +65,10 @@ test("a situation wraps any video: the solution stays word for word, names follo
 });
 
 const book = JSON.parse(readFileSync(path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "public/data/topics.json"), "utf8"));
-test("every topic of the books has a story with a picture that can be drawn", () => {
+for (const part of [1, 2, 3]) test(`every topic of the books has a story with a picture that can be drawn, part ${part} of 3`, () => { // every third topic each, so the parts can run side by side
   const drawn = new Map(), none = []; let n = 0;
   for (const [cls, sub, chs] of book.list) for (const [ch, topics] of chs) for (const topic of topics) {
-    n++; const o = { cls, sub, ch, topic }, t = Tales.near(o)[0]; if (!t) { none.push([cls, sub, ch, topic].join(" / ")); continue; }
+    if (n++ % 3 !== part - 1) continue; const o = { cls, sub, ch, topic }, t = Tales.near(o)[0]; if (!t) { none.push([cls, sub, ch, topic].join(" / ")); continue; }
     if (!t.own && !drawn.has(t.demo)) { const d = Demos.make(Stories.named(t.demo, "রায়হান")); drawn.set(t.demo, !!d && !/NaN|undefined/.test(d.html)); } assert.ok(t.own || drawn.get(t.demo), t.demo);
     const v = Stories.stage({ title: "", beats: [{ id: "q", kind: "question", say: "" }, { id: "e", kind: "end", text: "", say: "" }] }, t.id, { name: "রায়হান", topic: o }), all = JSON.stringify(v.beats);
     assert.doesNotMatch(all, /\{N\}|undefined|রায়হান এর/, topic); const acts = v.beats.filter((b) => b.kind === "story"); assert.equal(acts.length, 4, topic); for (const b of acts) assert.ok(b.set && Props.parse(b.set).length, topic); assert.equal(v.topic.topic, topic);
@@ -118,7 +118,7 @@ test("units stay upright and are said in words, letters of algebra are left alon
   const say = (t) => Auto.spoken(M.inline(t)); assert.equal(M.inline("a = 5 m/s2"), "$a =5$ m/s²"); assert.match(say("a = 5 m/s²"), /5 মিটার পার সেকেন্ড স্কয়ার/); assert.match(say("v = 20 ms^-1"), /20 মিটার পার সেকেন্ড$/); assert.match(say("m = 10 kg, F = 50 N"), /10 কেজি.*50 নিউটন/); assert.match(say("ঘনত্ব = 1000 kg/m³"), /কেজি পার ঘনমিটার/);
   for (const t of ["2m + 3 = 7", "5 m = 10", "2 m/n", "5 g + 3 g", "a/s = 2"]) assert.doesNotMatch(say(t), /মিটার|গ্রাম|সেকেন্ড/, t);
 });
-const HSC = { "Physics 1st Paper": 343, "Physics 2nd Paper": 367, "Chemistry 1st Paper": 205 }, hand = (cls, sub) => cls !== "hsc" || !!HSC[sub]; // the HSC books whose stories are all written by hand, with their number of topics
+const HSC = { "Physics 1st Paper": 343, "Physics 2nd Paper": 367, "Chemistry 1st Paper": 205, "Chemistry 2nd Paper": 187 }, hand = (cls, sub) => cls !== "hsc" || !!HSC[sub]; // the HSC books whose stories are all written by hand, with their number of topics
 test("every Class 7, 8, SSC and finished HSC topic has its own hand-written story and picture, and no two share one", () => {
   const ids = new Set(), lines = new Set(), pics = new Set(); let n = 0; Props.parse.bad = undefined;
   for (const [cls, sub, chs] of book.list) if (cls !== "class-6" && hand(cls, sub)) for (const [ch, topics] of chs) for (const topic of topics) {
