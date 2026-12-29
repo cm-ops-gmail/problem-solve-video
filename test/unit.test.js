@@ -21,7 +21,7 @@ test("word times: a pause in the voice is a pause on the screen", () => {
 });
 // ---------- the maker itself: the page's own files, run outside a browser ----------
 globalThis.window = globalThis; globalThis.Reel = { plainLen: (s) => String(s || "").replace(/\\[a-zA-Z]+/g, "x").replace(/[{}$\\^_]/g, "").length };
-for (const f of ["maths.js", "notes.js", "demos.js", "figures.js", "props.js", "scenes.js", "places.js", "more-places.js", "own-places.js", "own-lands.js", "own-rest.js", "where.js", "place.js", "compose.js", "examples.js", "tales.js", "tales/math.js", "tales/science.js", "tales/business.js", "tales/society.js", "drawn/class-6.js", "written/class-7.js", "written/class-8.js", "written/ssc.js", "written/ssc-2.js", "stories.js", "plots.js", "auto.js"]) (0, eval)(readFileSync(path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "public/js", f), "utf8"));
+for (const f of ["maths.js", "notes.js", "demos.js", "figures.js", "props.js", "scenes.js", "places.js", "more-places.js", "own-places.js", "own-lands.js", "own-rest.js", "where.js", "place.js", "compose.js", "examples.js", "tales.js", "tales/math.js", "tales/science.js", "tales/business.js", "tales/society.js", "drawn/class-6.js", "written/class-7.js", "written/class-8.js", "written/ssc.js", "written/ssc-2.js", "written/hsc-physics-1.js", "stories.js", "plots.js", "auto.js"]) (0, eval)(readFileSync(path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "public/js", f), "utf8"));
 const M = globalThis.Maths, make = (title, solution, length = "long") => globalThis.Auto.build({ kind: "math", title, solution }, { layout: "notebook", length, scenes: ["village"] }), texts = (v) => v.beats.map((b) => b.text || "").join("\n");
 test("a pasted solution that lost its fractions and roots gets them back, explained and checked", () => {
   const v = make("নিচের ভগ্নাংশগুলোর বর্গমূল নির্ণয় কর:\n(ক) ১৬৪", "ভগ্নাংশটির লব ১ এর বর্গমূল = ১= ১\nএবং হর ৬৪ এর বর্গমূল =৬৪ = ৮\n∴ ১৬৪ এর বর্গমূল = ১৬৪ = ১৮\n∴ নির্ণেয় বর্গমূল ১৮ (উত্তর)"), t = texts(v);
@@ -118,13 +118,14 @@ test("units stay upright and are said in words, letters of algebra are left alon
   const say = (t) => Auto.spoken(M.inline(t)); assert.equal(M.inline("a = 5 m/s2"), "$a =5$ m/s²"); assert.match(say("a = 5 m/s²"), /5 মিটার পার সেকেন্ড স্কয়ার/); assert.match(say("v = 20 ms^-1"), /20 মিটার পার সেকেন্ড$/); assert.match(say("m = 10 kg, F = 50 N"), /10 কেজি.*50 নিউটন/); assert.match(say("ঘনত্ব = 1000 kg/m³"), /কেজি পার ঘনমিটার/);
   for (const t of ["2m + 3 = 7", "5 m = 10", "2 m/n", "5 g + 3 g", "a/s = 2"]) assert.doesNotMatch(say(t), /মিটার|গ্রাম|সেকেন্ড/, t);
 });
-test("every Class 7, 8 and SSC topic has its own hand-written story and picture, and no two share one", () => {
+const HSC = { "Physics 1st Paper": 343 }, hand = (cls, sub) => cls !== "hsc" || !!HSC[sub]; // the HSC books whose stories are all written by hand, with their number of topics
+test("every Class 7, 8, SSC and finished HSC topic has its own hand-written story and picture, and no two share one", () => {
   const ids = new Set(), lines = new Set(), pics = new Set(); let n = 0; Props.parse.bad = undefined;
-  for (const [cls, sub, chs] of book.list) if (/^(class-[78]|ssc)$/.test(cls)) for (const [ch, topics] of chs) for (const topic of topics) {
+  for (const [cls, sub, chs] of book.list) if (cls !== "class-6" && hand(cls, sub)) for (const [ch, topics] of chs) for (const topic of topics) {
     const o = { cls, sub, ch, topic }, r = Tales.near(o); n++; assert.equal(r.length, 1, topic); const t = r[0]; assert.ok(t.own, topic); ids.add(t.id); lines.add(t.shots.map((s) => s.text).join()); pics.add(t.shots[2].set);
     for (const s of t.shots) { const l = Props.parse(s.set); assert.ok(l.length, topic); for (const a of l) { assert.ok(a.x > 100 && a.x <= 1120, topic + " " + a.name); assert.ok(!/NaN|undefined/.test(Props.draw(a).svg) && Props.draw(a).svg.length > 20, topic + " " + a.name); } }
   }
-  assert.equal(n, 1930); assert.equal(ids.size, n); assert.equal(lines.size, n); assert.equal(pics.size, n); assert.equal(Props.parse.bad, undefined);
+  assert.equal(n, 1930 + Object.values(HSC).reduce((a, b) => a + b, 0)); assert.equal(ids.size, n); assert.equal(lines.size, n); assert.equal(pics.size, n); assert.equal(Props.parse.bad, undefined);
 });
 (0, eval)(readFileSync(path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "public/js/gemini.js"), "utf8"));
 test("a Gemini story goes around the solution and never changes it", () => {
@@ -179,7 +180,7 @@ test("a grave topic is told without jokes or a party", () => {
 
 test("every hand-written story stands in a place of its own kind, and no place is used too often", () => {
   const use = {}, looks = new Set(); let n = 0, twins = 0;
-  for (const [cls, sub, chs] of book.list) if (!/^hsc/i.test(cls)) for (const [ch, ts] of chs) { let last = ""; for (const topic of ts) { const t = Tales.mine({ cls, sub, ch, topic })[0]; if (!t) continue; assert.ok(Scenes.all[t.scene], `${cls} ${sub} ${topic}: ${t.scene}`); const k = Where.kind(t.scene); use[k] = (use[k] || 0) + 1; looks.add(t.scene); n++; if (t.scene === last) twins++; last = t.scene; } }
+  for (const [cls, sub, chs] of book.list) if (hand(cls, sub)) for (const [ch, ts] of chs) { let last = ""; for (const topic of ts) { const t = Tales.mine({ cls, sub, ch, topic })[0]; if (!t) continue; assert.ok(Scenes.all[t.scene] || (Scenes.all[Where.kind(t.scene)] && Own.read(Own.id(t.scene, { cls, sub, ch, topic, hook: "" }))), `${cls} ${sub} ${topic}: ${t.scene}`); const k = Where.kind(t.scene); use[k] = (use[k] || 0) + 1; looks.add(t.scene); n++; if (t.scene === last) twins++; last = t.scene; } }
   assert.ok(n > 2000, String(n)); assert.ok(Object.keys(use).length >= 80); assert.ok(looks.size >= 250, String(looks.size)); assert.ok(Math.max(...Object.values(use)) < n * 0.06); assert.ok(twins <= 25, String(twins));
   const at = (hook, topic) => Where.kind(Where.pick({ hook, topic, sub: "Civics", scene: "village" })); assert.equal(at("আদালতে বিচারক হাতুড়ি ঠুকলেন!", "আইন"), "court"); assert.equal(at("বন্দরে কনটেইনার নামছে!", "রপ্তানি"), "harbor");
   for (const s of Scenes.list()) assert.ok(!s.id.includes("~"));
@@ -187,7 +188,7 @@ test("every hand-written story stands in a place of its own kind, and no place i
 
 test("every hand-written story has a background of its own, unlike any other", () => {
   const ids = new Set(), pictures = new Map(), plans = new Set(); let n = 0;
-  for (const [cls, sub, chs] of book.list) if (!/^hsc/i.test(cls)) for (const [ch, ts] of chs) for (const topic of ts) {
+  for (const [cls, sub, chs] of book.list) if (hand(cls, sub)) for (const [ch, ts] of chs) for (const topic of ts) {
     const o = { cls, sub, ch, topic }, t = Tales.mine(o)[0]; if (!t) continue; const id = Stories.stage({ title: "", beats: [{ id: "q", kind: "question", say: "" }] }, t.id, { name: "র", topic: o }).beats[0].scene, q = Own.read(id); n++;
     assert.ok(q, `${topic}: ${id}`); assert.equal(q.kind, Where.kind(t.scene), topic); ids.add(id); const { flip, ...P } = Own.plan(id); plans.add(JSON.stringify(P));
     const s = Scenes.svg(id).replace(/sc\d+_/g, "g"); assert.doesNotMatch(s, /NaN|undefined|\[object|=>/, id); assert.ok(!pictures.has(s), `${topic} looks like ${pictures.get(s)}`); pictures.set(s, topic); delete Scenes.all[id];
