@@ -39,7 +39,7 @@
   }
   const done = new Map();
   function arrange(set, scene, o = {}) {
-    if (!set || !root.Props || !root.Props.keep) return set; const ground = o.ground || 806, key = ["§", scene, ground, Math.round(o.hero || 0), o.room || 0, o.pic ? 1 : 0, o.chip ? 1 : 0, o.tall ? 1 : 0, set].join("¦"); if (done.has(key)) return key;
+    if (!set || !root.Props || !root.Props.keep) return set; scene = root.Places.base(scene); const ground = o.ground || 806, key = ["§", scene, ground, Math.round(o.hero || 0), o.room || 0, o.pic ? 1 : 0, o.chip ? 1 : 0, o.tall ? 1 : 0, set].join("¦"); if (done.has(key)) return key;
     const Z = root.Places.zone(scene), inside = root.Places.inside(scene), WHO = PEOPLE(), all = root.Props.parse(set).map((a) => ({ ...a })), hx = Number.isFinite(o.hero) ? 100 + (o.hero / 100) * 1020 : o.pic ? -400 : 290, left = hx < 610, X0 = o.pic ? 130 : 178, X1 = o.pic ? 1090 : 1042;
     let people = all.filter((a) => WHO[a.name]), n0 = people.length, things = all.filter((a) => !WHO[a.name]); const party = things.filter((a) => DECO.test(a.name)); if (things.length > party.length || people.length) things = things.filter((a) => !DECO.test(a.name));
     things = things.filter((a) => !WIDE.test(a.name)); const ask = things.find((a) => /^(?:t|red)$/.test(a.name) && a.label.trim() === "?"); if (ask && people.length) things = things.filter((a) => a !== ask);
@@ -75,7 +75,7 @@
 
     // ideas: on the wall of a room, in a cloud outside
     if (ideas.length) {
-      const wall = !!Z.wb || /^(?:lab|office|clinic|home)$/.test(scene), talk = say && n === 1 ? box(say)[2] / 2 + 46 + Math.abs(say.x - P[0].x) : 0; let R;
+      const wall = !!Z.wb || !!Z.board, talk = say && n === 1 ? box(say)[2] / 2 + 46 + Math.abs(say.x - P[0].x) : 0; let R;
       if (n > 1) { const top = 806 - 512 * Math.max(...P.map((p) => p.s * (WHO[p.name][0] || 1))); R = [o.pic ? 150 : 200, 40, 1020, Math.max(250, top - (wall ? 6 : 26))]; if (say) { const h = box(say)[2] / 2 + 14; R = say.x > 610 ? [R[0], 44, say.x - h, 290] : [say.x + h, 44, 1020, 290]; if (R[2] - R[0] < 200) { R = [R[0], 44, R[0] + 200, 290]; } } }
       else { const px = n ? P[0].x : 0, edge = n ? (px > 610 ? [X0 + 36, px - Math.max(100, talk - 30)] : [px + Math.max(100, talk + 30), X1 - 36]) : [X0 + 36, X1 - 36]; R = [edge[0], 54, edge[1], o.pic ? (wall ? 480 : 520) : wall ? 482 : 500]; if (!o.pic && o.tall) { if (left) R[0] = Math.max(R[0], hx + o.room); else R[2] = Math.min(R[2], hx - o.room); R[3] = 560; } if (wall && !o.pic && R[2] - R[0] > 640 && !n) { R[0] = Math.max(R[0], 250); R[2] = Math.min(R[2], 960); } }
       if (o.tall && !o.pic && n > 1) { if (left) R[0] = Math.max(R[0], Math.min(hx + o.room, R[2] - 220)); else R[2] = Math.min(R[2], Math.max(hx - o.room, R[0] + 220)); }
@@ -97,9 +97,5 @@
     const cnt = {}; for (const a of res) { cnt[a.key] = (cnt[a.key] || 0) + 1; if (cnt[a.key] > 1) a.key += "~" + cnt[a.key]; }
     root.Props.keep(key, res); done.set(key, 1); return key;
   }
-  // a story told in the wrong place moves to the one it speaks of
-  const W0 = "(?<![\\p{L}\\p{M}])(?:", W1 = ")", word = (s, end = "") => new RegExp((W0 + s + W1 + end).normalize("NFC"), "u"), END = "(?:ে|ের|টা|টি|য়|তে)?(?![\\p{L}\\p{M}])";
-  const WHERE = [["clinic", word("হাসপাতাল|ক্লিনিক|রোগী|নার্স")], ["station", word("ট্রেন|স্টেশন|রেলগাড়ি")], ["bank", word("ব্যাংকে|ব্যাংকের কাউন্টার|আসল ব্যাংক")], ["complab", word("কম্পিউটার|কিবোর্ড|কীবোর্ড|প্রিন্টার|ল্যাপটপ")], ["office", word("অফিস|চাকরি|কোম্পানির মালিক|ম্যানেজার")], ["farm", word("লাঙল|ক্ষেত|খেতে|ধানখেত|ধানক্ষেত|ধান কাট|খেতে ফসল|ফসল|কৃষক|চাষি|ফড়িং|ঘাস খে|ঘাস খায়")], ["home", word("রান্নাঘর|ফ্রিজ|বিছানা|আলমারি|ড্রয়িংরুম|বসার ঘর|সিন্দুক")], ["classroom", word("লাইব্রেরি|জাদুঘর")], ["beach", word("দ্বীপ|সৈকত")], ["city", word("বাস|গাড়ি|রাস্তা", END)]], FARM = word("কৃষি|ফসল|ধান চাষ|খাদ্যশৃঙ্খল|বাস্তুতন্ত্র|সালোকসংশ্লেষণ|মৃত্তিকা|সেচ"), LOOSE = /^(?:field|village|market|city|classroom|night|hills|home)$/;
-  function where(scene, hook, topic) { const h = String(hook || "").normalize("NFC"), t = String(topic || "").normalize("NFC"); if (!LOOSE.test(scene)) return scene; for (const [id, re] of WHERE) if (re.test(h)) return id === "city" && scene !== "field" ? scene : id; return /^(?:field|village)$/.test(scene) && FARM.test(t) ? "farm" : scene; }
-  root.Place = { arrange, where, REAL, mid };
+  root.Place = { arrange, REAL, mid };
 })(typeof window !== "undefined" ? window : globalThis);

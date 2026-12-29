@@ -90,5 +90,8 @@
    * "wall" = pinned over the room's own board, "legs" = a board on two legs. */
   const IN = { classroom: { wb: "wall" }, complab: { wb: "wall" }, lab: { top: [440, 700, 478] }, home: { top: [400, 760, 536] }, office: { top: [520, 680, 528] }, bank: { top: [330, 850, 416] }, shop: { top: [470, 780, 466] }, clinic: { top: [560, 740, 542] }, night: { top: [830, 960, 590] } };
   const OUT = { village: { back: 612 }, farm: { back: 596 }, site: { back: 612 }, city: { road: 630 }, stop: { road: 630 }, station: {}, market: { back: 640, top: [468, 712, 524] }, field: { back: 600 }, hills: { back: 660 }, river: { water: 640 }, beach: {}, rain: { road: 664 }, space: {} };
-  root.Places = { CM, k, kin, zone: (id) => IN[id] || OUT[id] || {}, inside: (id) => !!IN[id] };
+  for (const id of ["lab", "office", "clinic", "home"]) IN[id].board = 1;
+  // "city~dusk" is the city at another hour (js/more-places.js)
+  const base = (id) => String(id || "").split("~")[0];
+  root.Places = { CM, k, kin, base, zone: (id) => IN[base(id)] || OUT[base(id)] || {}, inside: (id) => !!IN[base(id)], kit: { at, wood, pal, r, p, line, txt, shade, sky, room, win, green, town, table, desktop, files, clock, hut, bricks, lampPost, road, fields, IN, OUT } };
 })(typeof window !== "undefined" ? window : globalThis);

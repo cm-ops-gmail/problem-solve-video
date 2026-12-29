@@ -99,14 +99,17 @@
     const im = new Image(); im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W * K}" height="${H * K}"><defs>${BRUSH}</defs><g filter="url(#pt)">${first ? `<g transform="translate(${W / 2} ${H / 2}) scale(1.02) translate(${-W / 2} ${-H / 2})">${inner}</g>` : inner}</g></svg>`);
     await im.decode(); const c = document.createElement("canvas"), w = (c.width = Math.round(W * K)), h = (c.height = Math.round(H * K)), g = c.getContext("2d");
     g.filter = "saturate(1.14) contrast(1.05)"; g.drawImage(im, 0, 0, w, h); g.filter = "none"; g.globalCompositeOperation = "source-atop"; // the same light falls on every layer
-    const a = g.createRadialGradient(w * 0.3, h * 0.05, 0, w * 0.3, h * 0.05, w * 0.75), n = NIGHT[id]; a.addColorStop(0, n ? "rgba(150,170,255,.10)" : "rgba(255,240,190,.26)"); a.addColorStop(1, "rgba(255,240,190,0)"); g.fillStyle = a; g.fillRect(0, 0, w, h);
+    const a = g.createRadialGradient(w * 0.3, h * 0.05, 0, w * 0.3, h * 0.05, w * 0.75), n = NIGHT[id] || (S[id] && S[id].dark); a.addColorStop(0, n ? "rgba(150,170,255,.10)" : "rgba(255,240,190,.26)"); a.addColorStop(1, "rgba(255,240,190,0)"); g.fillStyle = a; g.fillRect(0, 0, w, h);
     const z = g.createLinearGradient(0, h * 0.55, 0, h); z.addColorStop(0, "rgba(16,22,60,0)"); z.addColorStop(1, "rgba(16,22,60,.3)"); g.fillStyle = z; g.fillRect(0, 0, w, h);
     const blob = await new Promise((ok) => c.toBlob(ok, first ? "image/jpeg" : "image/webp", 0.94)); c.width = 1; return root.keepArt ? root.keepArt(blob, id) : URL.createObjectURL(blob);
   }
   // -> html of the scene's layers: <img> for painted parts, <svg> for moving parts, in their drawing order
   let shelf = null; // painted beforehand by tools/paint-scenes.mjs; a scene that is not there is painted now
   const stored = () => (shelf = shelf || (root.keepArt ? Promise.resolve({}) : fetch("/art/scenes.json").then((r) => (r.ok ? r.json() : {}), () => ({}))));
+  // the light of another hour, laid over the picture
+  const veil = (a, z, g = "v") => `<defs>${lin(g + "veil", [[0, a[0], a[1]], [1, z[0], z[1]]])}</defs><rect width="${W}" height="${H}" fill="url(#${g}veil)"/>`;
   function paint(id) {
+    if (S[id] && S[id].base) return paint(S[id].base).then((h) => h + `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${S[id].veil(`v${uid++}_`)}</svg>`);
     if (!painted.has(id)) painted.set(id, (async () => {
       const s0 = (await stored())[id]; if (s0) return s0;
       const box = document.createElement("div"); box.innerHTML = svg(id); const root2 = box.firstChild, ser = (l) => l.map((e) => new XMLSerializer().serializeToString(e)).join("");
@@ -120,10 +123,10 @@
   // blurred leaves close to the lens, for outdoor scenes: they slide faster than the picture and give it depth
   let leaves = {};
   function near(id) {
-    const col = PLANTS[id]; if (!col) return "";
+    id = id.split("~")[0]; const col = PLANTS[id]; if (!col) return "";
     if (!leaves[id]) { const c = document.createElement("canvas"); c.width = 700; c.height = 300; const g = c.getContext("2d"), r = rnd(id.length * 7 + 3); g.filter = "blur(5px)"; for (const side of [0, 1]) for (let i = 0; i < 15; i++) { const x = side ? 700 - r() * 95 : r() * 95, a = (side ? -1 : 1) * (0.1 + r() * 0.75), len = 70 + r() * 130; g.save(); g.translate(x, 312); g.rotate(a); g.fillStyle = i % 3 ? col : "#0d3320"; g.beginPath(); g.moveTo(-9, 0); g.quadraticCurveTo(-17, -len * 0.6, 0, -len); g.quadraticCurveTo(17, -len * 0.6, 9, 0); g.fill(); g.restore(); } leaves[id] = c.toDataURL("image/png"); }
     return leaves[id];
   }
 
-  root.Scenes = { kit: { add, many, lin, rad, cloud, sun, tree, palm, grass, flowers, building, rnd, W, H }, W, H, all: S, svg, front, animator, paint, near, dark: (id) => !!NIGHT[id], list: () => Object.values(S).map((s) => ({ id: s.id, name: s.name })) };
+  root.Scenes = { kit: { add, many, lin, rad, cloud, sun, tree, palm, grass, flowers, building, rnd, W, H }, W, H, all: S, svg, front, animator, paint, near, veil, dark: (id) => !!NIGHT[id] || !!(S[id] && S[id].dark), list: () => Object.values(S).filter((s) => !s.hidden).map((s) => ({ id: s.id, name: s.name })) };
 })(typeof window !== "undefined" ? window : globalThis);

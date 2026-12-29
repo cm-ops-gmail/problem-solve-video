@@ -3,7 +3,7 @@
 // a third word names another file for the same class: node tools/written.mjs ssc <folder> ssc-2  (only the subjects in the folder)
 // a line: "chapter.topic scene[!] | opening | question | idea | ending | main picture"  (picture: see the head of public/js/props.js; ! = no jokes)
 import { readFileSync, writeFileSync, readdirSync, mkdirSync } from "fs"; import { join } from "path"; import { fileURLToPath } from "url";
-const [cls, dir, as = cls] = process.argv.slice(2), root = fileURLToPath(new URL("..", import.meta.url)), { list } = JSON.parse(readFileSync(join(root, "public/data/topics.json"), "utf8")), SCENES = /^(?:village|river|rain|classroom|lab|city|field|market|night|space|hills|beach|home|office|bank|shop|clinic|complab|stop|station|farm|site)!?$/;
+const [cls, dir, as = cls] = process.argv.slice(2), root = fileURLToPath(new URL("..", import.meta.url)), { list } = JSON.parse(readFileSync(join(root, "public/data/topics.json"), "utf8")), SCENES = /^[a-z]+2?(?:~(?:dusk|dawn|noon))?!?$/;
 const out = [], miss = [];
 for (const [c, sub, chaps] of list) {
   if (c !== cls) continue; if (!readdirSync(dir).includes(sub + ".txt")) { if (as === cls) miss.push(sub); continue; } const got = new Set();

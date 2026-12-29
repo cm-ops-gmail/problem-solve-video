@@ -21,7 +21,7 @@ test("word times: a pause in the voice is a pause on the screen", () => {
 });
 // ---------- the maker itself: the page's own files, run outside a browser ----------
 globalThis.window = globalThis; globalThis.Reel = { plainLen: (s) => String(s || "").replace(/\\[a-zA-Z]+/g, "x").replace(/[{}$\\^_]/g, "").length };
-for (const f of ["maths.js", "notes.js", "demos.js", "figures.js", "props.js", "scenes.js", "places.js", "place.js", "compose.js", "examples.js", "tales.js", "tales/math.js", "tales/science.js", "tales/business.js", "tales/society.js", "drawn/class-6.js", "written/class-7.js", "written/class-8.js", "written/ssc.js", "written/ssc-2.js", "stories.js", "plots.js", "auto.js"]) (0, eval)(readFileSync(path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "public/js", f), "utf8"));
+for (const f of ["maths.js", "notes.js", "demos.js", "figures.js", "props.js", "scenes.js", "places.js", "more-places.js", "where.js", "place.js", "compose.js", "examples.js", "tales.js", "tales/math.js", "tales/science.js", "tales/business.js", "tales/society.js", "drawn/class-6.js", "written/class-7.js", "written/class-8.js", "written/ssc.js", "written/ssc-2.js", "stories.js", "plots.js", "auto.js"]) (0, eval)(readFileSync(path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "public/js", f), "utf8"));
 const M = globalThis.Maths, make = (title, solution, length = "long") => globalThis.Auto.build({ kind: "math", title, solution }, { layout: "notebook", length, scenes: ["village"] }), texts = (v) => v.beats.map((b) => b.text || "").join("\n");
 test("a pasted solution that lost its fractions and roots gets them back, explained and checked", () => {
   const v = make("নিচের ভগ্নাংশগুলোর বর্গমূল নির্ণয় কর:\n(ক) ১৬৪", "ভগ্নাংশটির লব ১ এর বর্গমূল = ১= ১\nএবং হর ৬৪ এর বর্গমূল =৬৪ = ৮\n∴ ১৬৪ এর বর্গমূল = ১৬৪ = ১৮\n∴ নির্ণেয় বর্গমূল ১৮ (উত্তর)"), t = texts(v);
@@ -175,4 +175,12 @@ test("everything stands where it really would, at its real size, and ideas never
 });
 test("a grave topic is told without jokes or a party", () => {
   const v = storyOf({ kind: "math", title: "বাল্যবিবাহের কারণ ব্যাখ্যা করো।", solution: "দারিদ্র্য বাল্যবিবাহের প্রধান কারণ।\nসামাজিক নিরাপত্তার অভাবও একটি কারণ।" }); assert.ok(v.beats.every((b) => b.fx !== "party" && b.pose !== "celebrate")); assert.equal(v.story, "p-why-yard");
+});
+
+test("every hand-written story stands in a place of its own kind, and no place is used too often", () => {
+  const use = {}, looks = new Set(); let n = 0, twins = 0;
+  for (const [cls, sub, chs] of book.list) if (!/^hsc/i.test(cls)) for (const [ch, ts] of chs) { let last = ""; for (const topic of ts) { const t = Tales.mine({ cls, sub, ch, topic })[0]; if (!t) continue; assert.ok(Scenes.all[t.scene], `${cls} ${sub} ${topic}: ${t.scene}`); const k = Where.kind(t.scene); use[k] = (use[k] || 0) + 1; looks.add(t.scene); n++; if (t.scene === last) twins++; last = t.scene; } }
+  assert.ok(n > 2000, String(n)); assert.ok(Object.keys(use).length >= 80); assert.ok(looks.size >= 250, String(looks.size)); assert.ok(Math.max(...Object.values(use)) < n * 0.06); assert.ok(twins <= 25, String(twins));
+  const at = (hook, topic) => Where.kind(Where.pick({ hook, topic, sub: "Civics", scene: "village" })); assert.equal(at("আদালতে বিচারক হাতুড়ি ঠুকলেন!", "আইন"), "court"); assert.equal(at("বন্দরে কনটেইনার নামছে!", "রপ্তানি"), "harbor");
+  for (const s of Scenes.list()) assert.ok(!s.id.includes("~"));
 });
