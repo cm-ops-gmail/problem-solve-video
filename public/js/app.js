@@ -322,16 +322,17 @@
   $("download").onclick = () => download(cur());
 
   // ---------- works ----------
-  function start(w) { const f = fresh(); Picker.hide(); Home.hide(); warming++; quit.abort(); quit = new AbortController(); work = { ...f, ...w, settings: { ...f.settings, ...(w && w.settings) } }; if (!(w && w.settings && w.settings.voiceSet)) { work.settings.voiceSet = 2; if (work.settings.voice === "nabanita") work.settings.voice = "teacher"; } /* the voice every older work started with */ hist = {}; open = null; for (const p of work.projects) if (p.video) remember(p); stop(); audio.clear(); $("readMsg").textContent = ""; settingsView(); listView(); refresh(0); panel(); undoState(); }
+  function start(w, home) { const f = fresh(); Picker.hide(); if (!home) Home.hide(); warming++; quit.abort(); quit = new AbortController(); work = { ...f, ...w, settings: { ...f.settings, ...(w && w.settings) } }; if (!(w && w.settings && w.settings.voiceSet)) { work.settings.voiceSet = 2; if (work.settings.voice === "nabanita") work.settings.voice = "teacher"; } /* the voice every older work started with */ hist = {}; open = null; for (const p of work.projects) if (p.video) remember(p); stop(); audio.clear(); $("readMsg").textContent = ""; settingsView(); listView(); refresh(0); panel(); undoState(); }
   $("newWork").onclick = () => { /* the save goes on by itself: the page never waits for it */ saveNow(); start({ ...fresh(), settings: JSON.parse(JSON.stringify(S())) }); pickTopic(1); };
   // the first page
   async function openWork(id) { const w = await api("/api/work/" + id); start(w); localStorage.setItem("reel.last", w.id); }
   const anew = () => { if (work.projects.length) { saveNow(); start({ ...fresh(), settings: { ...JSON.parse(JSON.stringify(S())), topic: null, tales: [] } }); } };
+  let booted = false, boot = null; const when = (f) => (...a) => (booted ? f(...a) : boot.then(() => f(...a))); // the home page is there before the topics and the older work are
   function goHome() {
     stop(); if (Picker.isOpen) Picker.hide();
-    Home.open({ classes: Picker.CLASSES.filter((c) => book.list.some((x) => x[0] === c[0])), book, subName: Picker.subName, clsName: (c) => CLS[c] || "", works: async () => { if (saveT) await saveNow(); return (await api("/api/works")).filter((w) => w.count); },
-      make: (cls) => { anew(); pickTopic(1, 0, cls); }, paste: () => { anew(); S().topic = null; pickTopic(1, 1); }, file: (f) => { anew(); S().topic = null; Home.hide(); settingsView(); readDocx(f); }, people: () => $("peopleTop").click(),
-      work: (id) => openWork(id).catch((e) => toast(e.message, 1)), drop: async (id) => { await api("/api/work/" + id, undefined, { method: "DELETE" }); if (id === work.id) { const h = fresh(); clearTimeout(saveT); saveT = 0; start(h); goHome(); } }, toast,
+    Home.open({ classes: Picker.CLASSES.filter((c) => !booted || book.list.some((x) => x[0] === c[0])), book, subName: Picker.subName, clsName: (c) => CLS[c] || "", works: async () => { if (!booted) await boot; if (saveT) await saveNow(); return (await api("/api/works")).filter((w) => w.count); },
+      make: when((cls) => { anew(); pickTopic(1, 0, cls); }), paste: when(() => { anew(); S().topic = null; pickTopic(1, 1); }), file: when((f) => { anew(); S().topic = null; Home.hide(); settingsView(); readDocx(f); }), people: when(() => $("peopleTop").click()),
+      work: when((id) => openWork(id).catch((e) => toast(e.message, 1))), drop: async (id) => { await api("/api/work/" + id, undefined, { method: "DELETE" }); if (id === work.id) { const h = fresh(); clearTimeout(saveT); saveT = 0; start(h); goHome(); } }, toast,
       sample: (layout) => { const t = { cls: "class-8", sub: "Mathematics", ch: "বর্গ ও বর্গমূল", topic: "ভগ্নাংশের বর্গমূল" }, q = Home.SAMPLE; const v = adopt(q, Auto.build(q, { ...fresh().settings, layout, stories: Stories.list.map((s) => s.id), topic: t }), layout); Object.assign(v, { head1: "গণিত · বর্গ ও বর্গমূল", head2: "ভগ্নাংশের বর্গমূল", title: "ভগ্নাংশের বর্গমূল" }); return [v, { scenes: ["village", "classroom"], backgrounds: [], subs: true, character: null, guest: null }]; } });
   }
   $("homeBtn").onclick = () => { if (!Home.isOpen) goHome(); };
@@ -343,6 +344,7 @@
     opened: (w, p) => { if (w !== work) return; S().layout = "story"; open = null; settingsView(); listView(); if (cur() === p) { refresh(0); panel(); } },
     lesson: async (title, lines) => { await addProblems([{ kind: "math", num: 0, chapter: "", board: "", title, image: "", solution: lines.join("\n"), lesson: 1 }]); return cur(); } });
   if (Cloud.on) { const o = $("voice"); o.querySelector('[value="piya"]').remove(); o.querySelector('[value="teacher"]').textContent = "টিচার ইনসাইটস · বাংলা"; }
-  (async () => { const id = localStorage.getItem("reel.last"); let w = null; await Cloud.ready.catch((e) => toast(e.message, 1)); await api("/data/topics.json").then((b) => (book = b)).catch(() => toast("টপিকের তালিকা পড়া গেল না।", 1)); await People.load({ toast, onChange: () => { settingsView(); listView(); } }).catch((e) => toast(e.message, 1)); if (id) w = await api("/api/work/" + id).catch(() => null); start(w || fresh()); goHome(); const h = await api("/api/health").catch(() => null); if (!h) toast("সার্ভার বন্ধ আছে।", 1); })();
+  work = fresh(); let set; boot = new Promise((r) => (set = r)); goHome();
+  (async () => { const id = localStorage.getItem("reel.last"); let w = null; await Cloud.ready.catch((e) => toast(e.message, 1)); await api("/data/topics.json").then((b) => (book = b)).catch(() => toast("টপিকের তালিকা পড়া গেল না।", 1)); await People.load({ toast, onChange: () => { settingsView(); listView(); } }).catch((e) => toast(e.message, 1)); if (id) w = await api("/api/work/" + id).catch(() => null); start(w || fresh(), 1); booted = true; set(); const h = await api("/api/health").catch(() => null); if (!h) toast("সার্ভার বন্ধ আছে।", 1); })();
   window.Studio = { remember, get work() { return work; }, get reel() { return reel; }, play, stop, show, build, voiceUp, cur, download, renders };
 })();

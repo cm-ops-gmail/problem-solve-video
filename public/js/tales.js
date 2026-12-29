@@ -77,36 +77,36 @@
    * its name, what is asked about it (cause, difference, steps ...) and the subject, so no other topic's facts slip in. */
   const PLAIN = `
 sci lab|ল্যাবে আজ একটাই কাজ: “{T}”। {N} হাতা গুটাল!|এটা ঠিকমতো বুঝব কীভাবে?|বুঝে গেছে! শুধু চশমাটা এখনো উল্টো পরা।
-sci class|স্যারের টেবিলে চিরকুট: “{T}”। সবাই তাকাল {N} এর দিকে!|আমাকেই কেন?|চিরকুটের উল্টো পিঠে লেখা: কাল পরীক্ষা!
-sci room|টর্চ হাতে {N} খুঁজছে “{T}” রহস্যের সমাধান!|সূত্রটা কোথায় লুকিয়ে?|পাওয়া গেল বইয়ের ঠিক পরের পাতায়!
+sci classroom|স্যারের টেবিলে চিরকুট: “{T}”। সবাই তাকাল {N} এর দিকে!|আমাকেই কেন?|চিরকুটের উল্টো পিঠে লেখা: কাল পরীক্ষা!
+sci home|টর্চ হাতে {N} খুঁজছে “{T}” রহস্যের সমাধান!|সূত্রটা কোথায় লুকিয়ে?|পাওয়া গেল বইয়ের ঠিক পরের পাতায়!
 sci field|বিজ্ঞান মেলায় {N} এর স্টল: “{T}”!|দর্শক প্রশ্ন করলে কী বলব?|সবাই বুঝল, পুরস্কার পেল পাশের চটপটির দোকান!
-math class|বোর্ডে লেখা উঠল “{T}”। চক এখন {N} এর হাতে!|শুরুটা কোথা থেকে?|হয়ে গেছে! শার্টটাও এখন চকের মতো সাদা।
+math classroom|বোর্ডে লেখা উঠল “{T}”। চক এখন {N} এর হাতে!|শুরুটা কোথা থেকে?|হয়ে গেছে! শার্টটাও এখন চকের মতো সাদা।
 math market|{N} বাজি ধরল, “{T}” আজই শিখবে!|হারলে সিঙ্গারা খাওয়াবে কে?|বাজি জিতেও সিঙ্গারার বিল দিতে হলো!
-math room|রাত বারোটা। {N} আর “{T}” মুখোমুখি!|কে আগে হার মানবে?|জিতে গেল {N}, হেরে গেল ঘুম!
+math night|রাত বারোটা। {N} আর “{T}” মুখোমুখি!|কে আগে হার মানবে?|জিতে গেল {N}, হেরে গেল ঘুম!
 math field|স্যার বললেন, “{T}” যে পারবে, তার আগে ছুটি!|ধাপগুলো কী কী?|ছুটির খুশিতে ব্যাগটাই ফেলে গেল {N}!
 bio lab|মাইক্রোস্কোপে চোখ রেখে {N} খুঁজছে “{T}”!|কাচের নিচে ওটা কী?|দেখা গেল নিজের চোখের পাপড়িও!
 bio village|শিক্ষাসফরে খাতায় একটাই বিষয়: “{T}”!|প্রকৃতি থেকে উত্তর মিলবে?|উত্তর মিলল, সাথে তিনটা মশার কামড়!
-bio class|ডাক্তার আপা এসে বোর্ডে লিখলেন “{T}”!|কে বলতে পারবে?|এবার {N} নিজেই সবাইকে বোঝাচ্ছে!
+bio classroom|ডাক্তার আপা এসে বোর্ডে লিখলেন “{T}”!|কে বলতে পারবে?|এবার {N} নিজেই সবাইকে বোঝাচ্ছে!
 biz market|দোকান খুলেই {N} আটকে গেল: “{T}”!|না বুঝলে ব্যবসা চলবে?|বোঝা শেষ, এখন শুধু ক্রেতা দরকার!
-biz room|হিসাবের খাতার প্রথম পাতায় লেখা “{T}”।|এটা না জানলে কী ক্ষতি?|লাভ হলো জ্ঞান, খরচ হলো তিন কাপ চা!
-biz city|চাকরির শর্ত একটাই: “{T}” বোঝাতে হবে!|কোথা থেকে শুরু করি?|চাকরি পাকা! প্রথম কাজ চা বানানো।
+biz office|হিসাবের খাতার প্রথম পাতায় লেখা “{T}”।|এটা না জানলে কী ক্ষতি?|লাভ হলো জ্ঞান, খরচ হলো তিন কাপ চা!
+biz office|চাকরির শর্ত একটাই: “{T}” বোঝাতে হবে!|কোথা থেকে শুরু করি?|চাকরি পাকা! প্রথম কাজ চা বানানো।
 biz market|বাজারের মাঝখানে তর্ক, বিষয় “{T}”!|কার কথা ঠিক?|তর্ক শেষ, সবাই এখন একই দলে!
-hum village|দাদুর পুরোনো সিন্দুকে একটা খাতা, উপরে লেখা “{T}”!|ভেতরে কী লেখা?|পড়া শেষ, দাদু বললেন: এবার তুমি লেখো!
-hum city|জাদুঘরে ঢুকে {N} থমকে দাঁড়াল: “{T}”!|এর পেছনের কথাটা কী?|গল্পে ডুবে শেষ বাসটাই মিস!
+hum home|দাদুর পুরোনো সিন্দুকে একটা খাতা, উপরে লেখা “{T}”!|ভেতরে কী লেখা?|পড়া শেষ, দাদু বললেন: এবার তুমি লেখো!
+hum classroom|জাদুঘরে ঢুকে {N} থমকে দাঁড়াল: “{T}”!|এর পেছনের কথাটা কী?|গল্পে ডুবে শেষ বাসটাই মিস!
 hum village|পাড়ার বৈঠকে আজকের বিষয় “{T}”।|সবাই কি একই কথা ভাবে?|বৈঠক শেষ, এবার সবাই একমত!
-hum class|ক্লাসে বিতর্ক, বিষয় “{T}”!|যুক্তি কোথায় পাব?|জিতল {N} এর দল, গলাটা শুধু বসে গেল!
-ict room|{N} কম্পিউটার চালু করতেই পর্দায় উঠল “{T}”!|এটা কি ভাইরাস?|ভাইরাস না, এটা আগামীকালের পরীক্ষা!
-ict city|বন্ধুর মেসেজ: “{T}” বুঝিয়ে দে, এখনই!|এক মেসেজে বোঝাব কীভাবে?|এত বোঝানোর পর উত্তর এল: হুম।
-ict class|কম্পিউটার ল্যাবে চ্যালেঞ্জ: “{T}”!|সার্চ না করে পারব?|পারল! আর ঠিক তখনই বিদ্যুৎ গেল।
+hum classroom|ক্লাসে বিতর্ক, বিষয় “{T}”!|যুক্তি কোথায় পাব?|জিতল {N} এর দল, গলাটা শুধু বসে গেল!
+ict complab|{N} কম্পিউটার চালু করতেই পর্দায় উঠল “{T}”!|এটা কি ভাইরাস?|ভাইরাস না, এটা আগামীকালের পরীক্ষা!
+ict home|বন্ধুর মেসেজ: “{T}” বুঝিয়ে দে, এখনই!|এক মেসেজে বোঝাব কীভাবে?|এত বোঝানোর পর উত্তর এল: হুম।
+ict complab|কম্পিউটার ল্যাবে চ্যালেঞ্জ: “{T}”!|সার্চ না করে পারব?|পারল! আর ঠিক তখনই বিদ্যুৎ গেল।
 geo hills|মানচিত্র হাতে {N} বেরোল খুঁজতে: “{T}”!|কোন দিকে যাব?|সব চেনা হলো, শুধু বাড়ির পথটা ভুলে গেছে!
 geo hills|পাহাড়ের চূড়ায় বসে স্যারের প্রশ্ন: “{T}”!|উপর থেকে কি সব দেখা যায়?|উত্তর জানা, এবার নামবে কে?
 geo river|নৌকায় বসে মাঝি জানতে চাইল “{T}”!|বইয়ে কী যেন ছিল?|মাঝি খুশি, ভাড়া অর্ধেক!
-lang class|বইয়ের তাক থেকে একটা বই পড়ল, খোলা পাতায় “{T}”!|পাতাটা কি আমাকেই ডাকছে?|পড়তে পড়তে লাইব্রেরির দরজা বন্ধ!
-lang city|নাটকের মহড়ায় {N} এর অংশ: “{T}”!|না বুঝে বলব কীভাবে?|হাততালি পড়ল, পর্দাটাও পড়ল মাথায়!
+lang classroom|বইয়ের তাক থেকে একটা বই পড়ল, খোলা পাতায় “{T}”!|পাতাটা কি আমাকেই ডাকছে?|পড়তে পড়তে লাইব্রেরির দরজা বন্ধ!
+lang classroom|নাটকের মহড়ায় {N} এর অংশ: “{T}”!|না বুঝে বলব কীভাবে?|হাততালি পড়ল, পর্দাটাও পড়ল মাথায়!
 lang village|ডাকপিয়ন একটা খাম দিল, ভেতরে শুধু লেখা “{T}”।|কে পাঠাল, কেন?|পাঠিয়েছিলেন ক্লাসের স্যার!
-calm class|আজ মন দিয়ে জানব “{T}”।|কোথা থেকে শুরু করি?|জানলাম, এবার মনে রাখার পালা।
+calm classroom|আজ মন দিয়ে জানব “{T}”।|কোথা থেকে শুরু করি?|জানলাম, এবার মনে রাখার পালা।
 calm village|দাদু পাশে বসিয়ে বললেন, আজকের কথা “{T}”।|কথাটা এত জরুরি কেন?|কথাগুলো মনে গেঁথে রইল।
-calm room|পুরোনো একটা বই খুলল {N}, পাতায় লেখা “{T}”।|এর ভেতরের কথাটা কী?|জেনে রাখা আর মনে রাখা, দুটোই আমাদের দায়িত্ব।`.trim().split("\n").map((l) => { const [a, hook, ask, end] = l.split("|"), [g, scene] = a.split(" "); return { g, scene, hook, ask, end }; });
+calm home|পুরোনো একটা বই খুলল {N}, পাতায় লেখা “{T}”।|এর ভেতরের কথাটা কী?|জেনে রাখা আর মনে রাখা, দুটোই আমাদের দায়িত্ব।`.trim().split("\n").map((l) => { const [a, hook, ask, end] = l.split("|"), [g, scene] = a.split(" "); return { g, scene, hook, ask, end }; });
   const LEAD = { diff: "একই মাপকাঠিতে দুটোকে পাশাপাশি বসালেই পার্থক্য ধরা পড়ে।", type: "আগে ভাগের ভিত্তি, তারপর প্রতিটা ভাগের পরিচয়।", effect: "একটা ঘটনা থেকে কী কী ফল হয়, একে একে দেখি।", cause: "ঘটনার আগে কী ছিল, সেখানেই কারণ লুকিয়ে।", solve: "আগে সমস্যাটা ধরি, তারপর একে একে উপায়।", value: "কোথায় কাজে লাগে, সেটা দেখলেই গুরুত্ব পরিষ্কার।", trait: "যে চিহ্নগুলো দেখে চেনা যায়, সেগুলোই আসল।", proof: "যা জানা আছে, সেখান থেকে ধাপে ধাপে এগোই।", calc: "কী দেওয়া আছে আর কী চাই, এই দুটোই পথ দেখায়।", lab: "ঠিক ক্রমে কাজ, আর যা দেখি তা লিখে রাখা।", how: "কোন ধাপের পর কোনটা, সেটাই মূল কথা।", part: "কোন অংশ কোথায় আছে আর কী কাজ করে, সেটাই দেখি।", past: "কে, কবে, কোথায়, কেন: এই চারটাই গল্পের খুঁটি।", what: "সহজ ভাষায় মানেটা ধরি, তারপর উদাহরণ।", any: "ছোট ছোট ভাগে ভেঙে একে একে দেখি।" };
   const DULL = /^(?:ও|এবং|বা|এর|র|the|of|and|in|to|a|an|for|মধ্যে|মধ্যকার|দ্বারা|সাথে|সঙ্গে|জন্য|বিভিন্ন|কতিপয়|আলোকে|হিসেবে|হিসাবে|ভিত্তিতে|মৌলিক|সাধারণ|পরিচিতি|আলোচনা|বিষয়|বিষয়ক|সংক্রান্ত|সম্পর্কিত|নির্ণয়|বিশ্লেষণ|ব্যাখ্যা|অর্জন|দিক|ক্ষেত্র|ক্ষেত্রে|.)$/u;
   const GEN = [...KIND.slice(0, -1).flatMap((k) => k[1].source.split("|"))].map((w) => w.trim()).filter((w) => w.length > 2);
@@ -114,13 +114,13 @@ calm room|পুরোনো একটা বই খুলল {N}, পাতা�
     const s = norm(o.topic || o.ch), W = s.split(/[\s,.;:()[\]'"“”‘’/–-]+/u).filter((w) => w && !DULL.test(w)), core = W.filter((w) => !GEN.some((g) => w.startsWith(norm(g)) && w.length - norm(g).length < 5)), use = core.length ? core : W, keys = t.keys.filter((k) => hit(s, k)).flatMap((k) => norm(k).split(/\s+/)); if (!use.length) return true;
     return use.filter((w) => keys.some((k) => k.length > 1 && w.startsWith(k))).length / use.length >= 0.5;
   }
-  function plain(t, o) { const g = t.calm ? "calm" : root.Compose.side(o.sub || ""), l = PLAIN.filter((p) => p.g === g), h = hash([o.sub, o.ch, o.topic].join("|")), p = l[h % l.length] || PLAIN[0], T = short(o.topic || o.ch, 38), put = (x) => x.replace("{T}", () => T); return { ...t, scene: p.scene, demo: "", hook: put(p.hook), ask: p.ask, idea: LEAD[kindOf(o.topic || o.ch)[0]], end: p.end }; }
+  function plain(t, o) { const g = t.calm ? "calm" : root.Compose.side(o.sub || ""), l = PLAIN.filter((p) => p.g === g), h = hash([o.sub, o.ch, o.topic].join("|")), p = l[h % l.length] || PLAIN[0], T = short(o.topic || o.ch, 38), put = (x) => x.replace("{T}", () => T); return { ...t, plain: 1, scene: p.scene, demo: "", hook: put(p.hook), ask: p.ask, idea: LEAD[kindOf(o.topic || o.ch)[0]], end: p.end }; }
   // a shared story line acted out with the people and things of this very topic (js/compose.js)
   const kept = new Map(); function composed(t, o) { const key = [t.id, o.sub, o.ch, o.topic].join("|"); let r = kept.get(key); if (!r) { if (!fits(t, o)) t = plain(t, o); const S = root.Compose.shots(o, t), h = hash(key); r = { id: t.id, own: 1, topic: o.topic || o.ch, scene: t.scene, calm: t.calm, hook: t.hook, demo: "", shots: [["w", t.hook], ["t", t.ask], ["e", t.idea], [t.calm ? "g" : "h", t.end]].map(([p, text], i) => ({ p: i === 0 && !t.calm ? "wrp"[h % 3] : i === 1 && !t.calm ? "ts"[h % 2] : p, x: 18, text, set: S[i] })) }; if (kept.size > 400) kept.clear(); kept.set(key, r); } return r; }
   function acted(t) {
     const say = (s) => s.replace(/[“”"]/g, ""), k = kindOf(t.topic), h = hash(t.topic), T = short(t.topic, 30), B = t.shots.map((s) => ({ pose: POSE[s.p][0], move: POSE[s.p][1], x: s.x, set: s.set, caption: s.text, say: say(s.text) })), n = B.length;
     B[1].light = "tense"; Object.assign(B[0], { prop: "none", guest: "none", chip: T, chipColor: ["purple", "blue", "orange", "green"][h % 4] }); if (!t.calm && B[1].pose === "shock") B[1].fx = "shock"; Object.assign(B[n - 2], { chip: "মূল কথা", chipColor: "green", ...(t.calm ? {} : { fx: "idea" }) }); if (!t.calm) Object.assign(B[n - 1], { chip: "বুঝে গেছি!", chipColor: "green", fx: "party" });
-    return { id: t.id, shots: t.shots, name: t.hook.replace(/\{N\}(?:\s(?:এর|কে|ও))?\s*/g, "").slice(0, 60), scene: t.scene, demo: "", tale: 1, own: 1, calm: t.calm, sets: [B[n - 2], B[n - 1], B[0]].map((b) => ({ set: quiet(b.set), x: b.x })),
+    return { id: t.id, shots: t.shots, name: t.hook.replace(/\{N\}(?:\s(?:এর|কে|ও))?\s*/g, "").slice(0, 60), scene: root.Place ? root.Place.where(t.scene, t.hook, t.topic) : t.scene, demo: "", tale: 1, own: 1, calm: t.calm, sets: [B[n - 2], B[n - 1], B[0]].map((b) => ({ set: quiet(b.set), x: b.x })),
       open: B.slice(0, n - 2), doubt: [], idea: [], mid: k[4].map((c, i) => ({ pose: i ? "explain" : "point", move: "talk", x: B[n - 2].x, set: quiet(B[i ? 0 : n - 2].set), caption: c, say: c })), win: [{ ...B[n - 2], light: "warm" }, { ...B[n - 1], light: "warm" }] };
   }
   // while the lesson itself is told nobody else talks

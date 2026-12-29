@@ -134,6 +134,11 @@ test("a situation can be changed for the open video, and the hero's name follows
   await g.evaluate(() => { const c = People.lib.characters[0]; c.poses = { neutral: c.ref }; });
   await g.focus("#hero input"); await g.type("#hero input", "ray"); await g.keyboard.press("Enter"); await until(() => /Rayhan/.test(JSON.stringify(Studio.cur().video.beats)));
 });
+test("the home page is the first thing seen, never the work screen behind it", async () => {
+  const p = await b.newPage(); await p.setViewport({ width: 1280, height: 800 }); await p.evaluateOnNewDocument(() => { window.SEEN = []; const f = () => { const m = document.querySelector("main"), h = document.querySelector("#home"); if (h) SEEN.push(m && m.getClientRects().length ? "work" : h.getClientRects().length ? "home" : "none"); requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  await p.setRequestInterception(true); p.on("request", (r) => (/topics\.json|api\/work/.test(r.url()) ? setTimeout(() => r.continue(), 700) : r.continue())); await p.goto(U); await p.waitForFunction(() => document.querySelector("#home [data-new]")); await p.click('#home [data-cls="class-8"]'); await p.waitForSelector("#picker:not([hidden])"); // a click before the topics are there still works
+  const seen = await p.evaluate(() => SEEN); assert.equal(seen[0], "home"); assert.ok(!seen.includes("work")); await p.close();
+});
 test("class, subject and topic are chosen, then the pasted answer becomes that topic's story", async () => {
   const tap = (q) => g.evaluate((q) => document.querySelector(q).click(), q), seen = (q) => g.waitForSelector(q);
   await tap("#newWork"); await seen("#picker .class-card"); await tap('[data-cls="ssc"]'); await seen(".subject-card"); assert.equal(await g.evaluate(() => document.querySelectorAll(".subject-card .bookc svg").length), await g.evaluate(() => document.querySelectorAll(".subject-card").length));

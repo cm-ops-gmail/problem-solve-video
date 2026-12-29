@@ -59,7 +59,8 @@ MCQ, CQ বা অঙ্ক থেকে রিল ভিডিও। সব HTM
 | ফাইল | কাজ |
 |---|---|
 | `public/js/reel.js` | ভিডিওর ইঞ্জিন: `reel.seek(t)` যেকোনো মুহূর্ত আঁকে (প্রিভিউ ও ডাউনলোড একই) |
-| `public/js/scenes.js`, `public/art/` | ১২টি দৃশ্য; আঁকা বদলালে `node tools/paint-scenes.mjs` |
+| `public/js/place.js` | কোন জিনিস কোথায় দাঁড়াবে আর কত বড় হবে: আসল মাপ মিটারে, দূরে গেলে ছোট; বাস রাস্তায়, গাছ পেছনে, কেক টেবিলে; শব্দ, তীর, গ্রাফ ঘরে বোর্ডে আর বাইরে ভাবনার মেঘে |
+| `public/js/scenes.js`, `public/js/places.js`, `public/art/` | ২২টি দৃশ্য (places.js: আসল মাপে আঁকা); আঁকা বদলালে `node tools/paint-scenes.mjs` |
 | `public/js/maths.js` | সূত্র পেস্ট, লেখা ও ধাপের হিসাব মেলানো |
 | `public/js/auto.js` | সমাধান থেকে স্টোরিবোর্ড |
 | `public/js/people.js` | চরিত্রের ভান্ডার ও প্রম্পট |

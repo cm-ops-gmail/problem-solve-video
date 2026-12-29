@@ -275,8 +275,8 @@
       it.swapScene = !!p && p.s.scene !== it.s.scene; if (it.swapScene) it.how = ["whip", "iris", "zoom"][cut++ % 3];
       const px = p ? p.endX : it.s.x; it.fromX = px; it.endX = b.move === "walk" ? it.s.x + 14.7 : it.s.x;
     });
-    // a story shot is larger than the frame, so its things and people stand a little closer to the middle than written
-    const inside = (set) => String(set || "").replace(/(^|;)(\s*)([^;@]*)@(-?[\d.]+)/g, (m, a, sp, name, x) => (/^(?:river|road|mati|crack|field)/.test(name) ? m : `${a}${sp}${name}@${(50 + ((+x > 84 ? 84 + (x - 84) * 0.45 : +x) - 50) * 0.88).toFixed(1)}`));
+    // everything in a story shot stands where it would really be, at its real size (js/place.js)
+    const groundOf = (id) => (root.Scenes.all[id] ? root.Scenes.all[id].ground : 812), inside = (it) => { const b = it.beat, st = b.kind === "story", im = st && hasChar ? pose(it.s.pose) : null; return root.Place.arrange(b.set, it.s.scene, { ground: groundOf(it.s.scene), pic: !st, chip: st && !!b.chip, ...(st ? { hero: it.s.x, tall: !!im, room: im ? Math.round(Math.min(230, (610 * it.s.size * im.naturalWidth) / im.naturalHeight / 2) * 0.95) + 24 : 130 } : {}) }); };
     const camAt = (it, lt) => { const c = it.cam, z = c.z + c.dz * lt, x = -(z - 1) * c.x, y = -(z - 1) * c.y; return [x, y, z]; };
 
     // ---------- scene card ----------
@@ -285,13 +285,13 @@
       const bg = mk("r-bg"), top = mk("r-top"); world = mk("r-world", top);
       for (const id of new Set(items.map((x) => x.s.scene))) {
         const own = (ws.backgrounds || []).find((b) => b.id === id), im = document.createElement("img"); im.src = await backdrop(own ? safeUrl(own.url) : "data:image/svg+xml;charset=utf-8," + encodeURIComponent(root.Scenes.svg(id, true))); bg.appendChild(im); bgs[id] = im;
-        const layer = mk("r-scene", world, own ? `<img class="own" decoding="sync" src="${esc(safeUrl(own.url))}">` : await root.Scenes.paint(id)); scenes[id] = { el: layer, light: own ? 0.3 : root.Scenes.dark(id) ? 0 : id === "rain" ? 0.15 : ["classroom", "lab"].includes(id) ? 0.75 : 0.6, near: own ? "" : root.Scenes.near(id), tick: root.Scenes.animator(layer), ground: own ? 812 : root.Scenes.all[id].ground };
+        const layer = mk("r-scene", world, own ? `<img class="own" decoding="sync" src="${esc(safeUrl(own.url))}">` : await root.Scenes.paint(id)); scenes[id] = { el: layer, light: own ? 0.3 : root.Scenes.dark(id) ? 0 : id === "rain" ? 0.15 : root.Places.inside(id) ? 0.75 : 0.6, near: own ? "" : root.Scenes.near(id), tick: root.Scenes.animator(layer), ground: own ? 812 : root.Scenes.all[id].ground };
       }
       await Promise.all([...bg.children, ...world.querySelectorAll("img")].map((i) => i.decode().catch(() => {})));
       burst = mk("r-burst", world); rayA = mk("r-rays", burst); rayA.style.backgroundImage = `url(${rays("#f4511e", "#ff7a3d")})`; rayB = mk("r-rays", burst); rayB.style.backgroundImage = `url(${rays("#0f8f4a", "#24b765")})`;
       const uses = (f) => items.some((x) => f(x.s));
       if (root.Props && items.some((it) => it.beat.set)) { // what is drawn for this topic: one layer behind the hero; a set shown in several beats just stays
-        setEl = mk("r-set", world); setAct = root.Props.stage(setEl); await root.Props.ready(); let run = null, last = null; for (const it of items) { const b = it.beat, set = b.kind === "story" ? inside(b.set) : b.set; it.setText = set; if (it.burst || !b.set || b.demo) { if (!b.face) last = null; run = null; continue; } if (!run || run.set !== set || run.scene !== it.s.scene) { run = { set, scene: it.s.scene, from: it.start, prev: last && last.scene === it.s.scene ? last : null }; } it.set = run; run.end = it.end; last = run; } setAct.order([...new Set(items.filter((x) => x.set).map((x) => x.setText))]); }
+        setEl = mk("r-set", world); setAct = root.Props.stage(setEl); await root.Props.ready(); let run = null, last = null; for (const it of items) { const b = it.beat, set = b.set ? inside(it) : b.set; it.setText = set; if (it.burst || !b.set || b.demo) { if (!b.face) last = null; run = null; continue; } if (!run || run.set !== set || run.scene !== it.s.scene) { run = { set, scene: it.s.scene, from: it.start, prev: last && last.scene === it.s.scene ? last : null }; } it.set = run; run.end = it.end; last = run; } setAct.order([...new Set(items.filter((x) => x.set).map((x) => x.setText))]); }
       if (uses((s) => s.prop === "boat")) { backEl = mk("r-prop back", world, root.Stories.water); backTick = root.Scenes.animator(backEl); }
       if (uses((s) => s.guest)) { mateEl = mk("r-char mate", world); mateCv = document.createElement("canvas"); mateEl.appendChild(mateCv); for (const it of items) if (it.s.guest) { const kind = it.s.prop === "boat" ? "boat" : "shop", key = (it.mate = matePic(it.s.guest) ? it.s.guest : kind + it.s.guest); if (mate[key]) continue; const u = matePic(it.s.guest); if (u && (await load(u))) mate[key] = sticker(await load(u)); else { const i = new Image(); i.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(root.Stories.person(kind, it.s.guest)); await i.decode(); mate[key] = sticker(i); } } }
       charSh = mk("r-shadow", world); ghostEl = mk("r-char", world); ghostEl.style.pointerEvents = "none"; ghostCv = document.createElement("canvas"); ghostEl.appendChild(ghostCv); charEl = mk("r-char", world); charCv = document.createElement("canvas"); charEl.appendChild(charCv); if (backEl) hullEl = mk("r-prop hull", world, root.Stories.boat); if (uses((s) => s.prop === "umbrella")) brolly = mk("r-prop brolly", hasChar ? world : top, root.Stories.umbrella);
@@ -462,7 +462,7 @@
         const L = it.line, yy = paperY + L.bottom - it.scroll + (story ? 40 : 66), s = story ? 122 : 134, maxY = story ? 1590 : 1780, xe = clamp(paperX + LEFT + Math.min(L.w, PW - LEFT) + (L.rows > 1 ? -60 : 30), 240, L.tag && !story ? 760 : 940);
         it.a = { x: paperX + LEFT + 70, y: Math.min(maxY, yy), s }; it.b = { x: xe, y: Math.min(maxY, yy), s };
       } else if (b.kind === "end") it.a = it.b = { x: 880, y: 1690, s: 190 };
-      else if (story && b.kind === "story") it.a = it.b = lone ? (b.face ? { x: 540, y: 775 + LOW, s: 540, hero: 1 } : { x: 30 + (it.s.x / 100) * 1020, y: (it.s.prop === "boat" ? 742 : 800) + LOW, s: (it.s.prop === "boat" ? 260 : 300) * it.s.size, hero: 1 }) : { x: 958, y: 1010 + LOW, s: 128 };
+      else if (story && b.kind === "story") it.a = it.b = lone ? (b.face ? { x: 540, y: 775 + LOW, s: 540, hero: 1 } : { x: 30 + (it.s.x / 100) * 1020, y: (it.s.prop === "boat" ? 742 : 800) + LOW, s: (it.s.prop === "boat" ? 240 : 250) * it.s.size, hero: 1 }) : { x: 958, y: 1010 + LOW, s: 128 };
       else if (it.burst && lone) it.a = it.b = { x: 540, y: 800, s: 400, hero: 1 };
       else if (story) it.a = it.b = { x: 962, y: 1036, s: 140 };
       else it.a = it.b = { x: 850, y: Math.min(1700, headEnd - it.scroll + 40), s: 150 };
