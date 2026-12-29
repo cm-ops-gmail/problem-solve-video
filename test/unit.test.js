@@ -21,7 +21,7 @@ test("word times: a pause in the voice is a pause on the screen", () => {
 });
 // ---------- the maker itself: the page's own files, run outside a browser ----------
 globalThis.window = globalThis; globalThis.Reel = { plainLen: (s) => String(s || "").replace(/\\[a-zA-Z]+/g, "x").replace(/[{}$\\^_]/g, "").length };
-for (const f of ["maths.js", "notes.js", "demos.js", "figures.js", "props.js", "scenes.js", "places.js", "more-places.js", "where.js", "place.js", "compose.js", "examples.js", "tales.js", "tales/math.js", "tales/science.js", "tales/business.js", "tales/society.js", "drawn/class-6.js", "written/class-7.js", "written/class-8.js", "written/ssc.js", "written/ssc-2.js", "stories.js", "plots.js", "auto.js"]) (0, eval)(readFileSync(path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "public/js", f), "utf8"));
+for (const f of ["maths.js", "notes.js", "demos.js", "figures.js", "props.js", "scenes.js", "places.js", "more-places.js", "own-places.js", "own-lands.js", "own-rest.js", "where.js", "place.js", "compose.js", "examples.js", "tales.js", "tales/math.js", "tales/science.js", "tales/business.js", "tales/society.js", "drawn/class-6.js", "written/class-7.js", "written/class-8.js", "written/ssc.js", "written/ssc-2.js", "stories.js", "plots.js", "auto.js"]) (0, eval)(readFileSync(path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "public/js", f), "utf8"));
 const M = globalThis.Maths, make = (title, solution, length = "long") => globalThis.Auto.build({ kind: "math", title, solution }, { layout: "notebook", length, scenes: ["village"] }), texts = (v) => v.beats.map((b) => b.text || "").join("\n");
 test("a pasted solution that lost its fractions and roots gets them back, explained and checked", () => {
   const v = make("নিচের ভগ্নাংশগুলোর বর্গমূল নির্ণয় কর:\n(ক) ১৬৪", "ভগ্নাংশটির লব ১ এর বর্গমূল = ১= ১\nএবং হর ৬৪ এর বর্গমূল =৬৪ = ৮\n∴ ১৬৪ এর বর্গমূল = ১৬৪ = ১৮\n∴ নির্ণেয় বর্গমূল ১৮ (উত্তর)"), t = texts(v);
@@ -171,7 +171,7 @@ test("everything stands where it really would, at its real size, and ideas never
   const farm = at("🌳@50; apa@87", "farm"); assert.ok(foot(one(farm, "🌳")) < 640, "trees stand at the back"); const cake = one(at("🎂@50; dada@87", "home"), "🎂"); assert.equal(Math.round(foot(cake)), 536, "the cake is on the table"); assert.ok(cake.s < 1.2);
   assert.ok(one(at("🌳@50; arrow@60; t=আলো@70; apa@87", "village"), "megh"), "outside an idea is in a thought cloud"); assert.ok(one(at("🌳@50; arrow@60; t=আলো@70; apa@87", "classroom"), "pata"), "in a room it is on the board"); assert.ok(one(at("bus@50; apa@87", "river"), "megh"), "no bus on a river");
   for (const id of Plots.ids) { const p = Plots.get(id); assert.ok(Scenes.all[p.scene], id); }
-  let n = 0; for (const [cls, sub, chs] of book.list) for (const [ch, ts] of chs) for (const topic of ts.slice(0, 3)) { const o = { cls, sub, ch, topic }, t = Tales.near(o)[0]; if (!t) continue; const v = Stories.stage({ title: "", beats: [{ id: "q", kind: "question", say: "" }] }, t.id, { name: "র", topic: o }); assert.ok(Scenes.all[v.beats[0].scene], topic + " " + v.beats[0].scene); for (const b of v.beats) if (b.set) { n++; const l = at(b.set, v.beats[0].scene); for (const a of l) { assert.ok(Number.isFinite(a.x + a.y + a.s) && a.s > 0, b.set); if (/^(?:t|red|green|arrow|card|tag|graph|bars|sign)$/.test(a.name) && !(a.name === "red" && a.label === "VS")) assert.ok(l.some((x) => x.name === "megh" || x.name === "pata"), topic + ": " + b.set); } } } assert.ok(n > 3000, String(n));
+  let n = 0; for (const [cls, sub, chs] of book.list) for (const [ch, ts] of chs) for (const topic of ts.slice(0, 3)) { const o = { cls, sub, ch, topic }, t = Tales.near(o)[0]; if (!t) continue; const v = Stories.stage({ title: "", beats: [{ id: "q", kind: "question", say: "" }] }, t.id, { name: "র", topic: o }); assert.ok(Scenes.know(v.beats[0].scene), topic + " " + v.beats[0].scene); for (const b of v.beats) if (b.set) { n++; const l = at(b.set, v.beats[0].scene); for (const a of l) { assert.ok(Number.isFinite(a.x + a.y + a.s) && a.s > 0, b.set); if (/^(?:t|red|green|arrow|card|tag|graph|bars|sign)$/.test(a.name) && !(a.name === "red" && a.label === "VS")) assert.ok(l.some((x) => x.name === "megh" || x.name === "pata"), topic + ": " + b.set); } } } assert.ok(n > 3000, String(n));
 });
 test("a grave topic is told without jokes or a party", () => {
   const v = storyOf({ kind: "math", title: "বাল্যবিবাহের কারণ ব্যাখ্যা করো।", solution: "দারিদ্র্য বাল্যবিবাহের প্রধান কারণ।\nসামাজিক নিরাপত্তার অভাবও একটি কারণ।" }); assert.ok(v.beats.every((b) => b.fx !== "party" && b.pose !== "celebrate")); assert.equal(v.story, "p-why-yard");
@@ -183,4 +183,17 @@ test("every hand-written story stands in a place of its own kind, and no place i
   assert.ok(n > 2000, String(n)); assert.ok(Object.keys(use).length >= 80); assert.ok(looks.size >= 250, String(looks.size)); assert.ok(Math.max(...Object.values(use)) < n * 0.06); assert.ok(twins <= 25, String(twins));
   const at = (hook, topic) => Where.kind(Where.pick({ hook, topic, sub: "Civics", scene: "village" })); assert.equal(at("আদালতে বিচারক হাতুড়ি ঠুকলেন!", "আইন"), "court"); assert.equal(at("বন্দরে কনটেইনার নামছে!", "রপ্তানি"), "harbor");
   for (const s of Scenes.list()) assert.ok(!s.id.includes("~"));
+});
+
+test("every hand-written story has a background of its own, unlike any other", () => {
+  const ids = new Set(), pictures = new Map(), plans = new Set(); let n = 0;
+  for (const [cls, sub, chs] of book.list) if (!/^hsc/i.test(cls)) for (const [ch, ts] of chs) for (const topic of ts) {
+    const o = { cls, sub, ch, topic }, t = Tales.mine(o)[0]; if (!t) continue; const id = Stories.stage({ title: "", beats: [{ id: "q", kind: "question", say: "" }] }, t.id, { name: "র", topic: o }).beats[0].scene, q = Own.read(id); n++;
+    assert.ok(q, `${topic}: ${id}`); assert.equal(q.kind, Where.kind(t.scene), topic); ids.add(id); const { flip, ...P } = Own.plan(id); plans.add(JSON.stringify(P));
+    const s = Scenes.svg(id).replace(/sc\d+_/g, "g"); assert.doesNotMatch(s, /NaN|undefined|\[object|=>/, id); assert.ok(!pictures.has(s), `${topic} looks like ${pictures.get(s)}`); pictures.set(s, topic); delete Scenes.all[id];
+    if (P.top) for (const x of Places.zone(id).top || []) assert.ok(x > 0 && x < 1220, id);
+  }
+  assert.ok(n > 2000, String(n)); assert.equal(ids.size, n); assert.equal(pictures.size, n); assert.ok(plans.size > n * 0.95, `${plans.size} of ${n}`);
+  // the same story always gets the same place back, and a story of 1952 has no flag of 1971
+  const story = { cls: "ssc", sub: "BGS", ch: "1", topic: "ভাষা আন্দোলন", hook: "১৯৫২: রাজপথে মিছিল।", calm: true }, id = Own.id("rally~dawn!", story); assert.equal(id, Own.id("rally~dawn!", story)); assert.doesNotMatch(Scenes.svg(id), /#0b6e4f/);
 });

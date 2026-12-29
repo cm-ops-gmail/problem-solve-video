@@ -10,7 +10,8 @@
   const wood = (x, y, cm, c) => tree(x, y, (k(y) * CM * cm) / 250, c), pal = (x, y, cm, lean) => palm(x, y, (k(y) * CM * cm) / 330, lean);
   const r = (x, y, w, h, f, rx = 0, more = "") => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${f}" ${more}/>`, p = (d, f, more = "") => `<path d="${d}" fill="${f}" ${more}/>`, line = (d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
   const txt = (x, y, s, z, c = "#fff") => `<text x="${x}" y="${y}" text-anchor="middle" font-family="'Baloo Da 2','Noto Sans Bengali'" font-weight="700" font-size="${z}" fill="${c}">${s}</text>`, shade = (w, h = 8) => `<ellipse cx="0" cy="2" rx="${w}" ry="${h}" fill="#08121e" opacity=".25"/>`;
-  const sky = (g, a, b) => `<defs>${lin(g + "s", [[0, a], [1, b]])}${rad(g + "u", [[0, "#fff6c9", 0.95], [1, "#fff6c9", 0]])}</defs>${r(0, 0, W, H, `url(#${g}s)`)}`;
+  const now = (n, f) => (...a) => (root.Scenes.kit.now && root.Scenes.kit.now[n] ? root.Scenes.kit.now[n](...a) : f(...a)); // a story may have its own (js/own-lands.js)
+  const sky0 = (g, a, b) => `<defs>${lin(g + "s", [[0, a], [1, b]])}${rad(g + "u", [[0, "#fff6c9", 0.95], [1, "#fff6c9", 0]])}</defs>${r(0, 0, W, H, `url(#${g}s)`)}`, sky = now("sky", sky0);
 
   // ---------- pieces, in centimetres ----------
   const front = (w, c, dark, name, kind = 0) => shade(w / 2) + r(-w / 2, -620, w, 620, c) + r(-w / 2 - 8, -634, w + 16, 18, dark) + r(-w / 2, -318, w, 12, dark) + [0, 1, 2].map((i) => { const x = -w / 2 + (w / 3) * i + w / 6 - 45; return r(x, -520, 90, 120, dark, 4) + r(x + 7, -513, 76, 106, "#a9d3ea") + line(`M${x + 45}-513v106M${x + 7}-460h76`, dark, 6); }).join("")
@@ -22,8 +23,9 @@
   const bricks = (w, h, seed = 1) => { let o = r(-w / 2, -h, w, h, "#b4532f"); for (let j = 0; j * 15 < h; j++) for (let i = 0; i * 32 < w + 32; i++) { const x = -w / 2 + i * 32 - (j % 2 ? 16 : 0), a = Math.max(x, -w / 2), b = Math.min(x + 29, w / 2); if (b > a) o += r(a, -h + j * 15 + 1, b - a, 12, (i * 7 + j * 5 + seed) % 5 ? "#c9643c" : "#a9482a", 1); } return o; };
 
   // ---------- inside ----------
-  const room = (g, a, b, f1, f2, tiles) => `<defs>${lin(g + "w", [[0, a], [1, b]])}${lin(g + "f", [[0, f1], [1, f2]])}${lin(g + "l", [[0, "#fff", 0.5], [1, "#fff", 0]], 1, 1)}</defs>${r(0, 0, W, 668, `url(#${g}w)`)}${r(0, 654, W, 16, "#000", 0, `opacity=".22"`)}${r(0, 668, W, 202, `url(#${g}f)`)}${many(11, 1, (i) => line(`M${610 + (i - 5) * 190} 668L${610 + (i - 5) * 300} 870`, tiles, 3))}${tiles === "none" ? "" : line("M0 716H1220M0 786H1220", tiles, 3)}`;
-  const win = (x, y, w, h, view, c = "#8d5a2f") => r(x - 10, y - 10, w + 20, h + 20, c, 4) + `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 200 260" preserveAspectRatio="xMidYMid slice">${view}</svg>` + line(`M${x + w / 2} ${y}v${h}M${x} ${y + h * 0.45}h${w}`, c, 9) + r(x - 20, y + h + 8, w + 40, 13, c, 3);
+  const room0 = (g, a, b, f1, f2, tiles) => `<defs>${lin(g + "w", [[0, a], [1, b]])}${lin(g + "f", [[0, f1], [1, f2]])}${lin(g + "l", [[0, "#fff", 0.5], [1, "#fff", 0]], 1, 1)}</defs>${r(0, 0, W, 668, `url(#${g}w)`)}${r(0, 654, W, 16, "#000", 0, `opacity=".22"`)}${r(0, 668, W, 202, `url(#${g}f)`)}${many(11, 1, (i) => line(`M${610 + (i - 5) * 190} 668L${610 + (i - 5) * 300} 870`, tiles, 3))}${tiles === "none" ? "" : line("M0 716H1220M0 786H1220", tiles, 3)}`;
+  const win0 = (x, y, w, h, view, c = "#8d5a2f") => r(x - 10, y - 10, w + 20, h + 20, c, 4) + `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 200 260" preserveAspectRatio="xMidYMid slice">${view}</svg>` + line(`M${x + w / 2} ${y}v${h}M${x} ${y + h * 0.45}h${w}`, c, 9) + r(x - 20, y + h + 8, w + 40, 13, c, 3);
+  const room = now("room", room0), win = now("win", win0);
   const green = r(0, 0, 200, 260, "#9bd8f5") + p("M0 170Q60 130 120 160T200 150V260H0z", "#5fae5c") + `<circle cx="150" cy="140" r="34" fill="#3d8f49"/><circle cx="126" cy="152" r="26" fill="#4ba355"/><ellipse cx="60" cy="60" rx="38" ry="14" fill="#fff"/>`;
   const town = r(0, 0, 200, 260, "#a9dcf5") + r(10, 110, 60, 150, "#d99a7f") + r(80, 70, 50, 190, "#9fb6cc") + r(140, 130, 60, 130, "#e6c27f") + [120, 150, 180, 210].map((y) => r(22, y, 14, 16, "#7d93a8") + r(46, y, 14, 16, "#7d93a8") + r(92, y - 30, 12, 16, "#6d8297") + r(110, y - 30, 12, 16, "#6d8297")).join("");
   // a table of real height: 75 cm
@@ -92,6 +94,7 @@
   const OUT = { village: { back: 612 }, farm: { back: 596 }, site: { back: 612 }, city: { road: 630 }, stop: { road: 630 }, station: {}, market: { back: 640, top: [468, 712, 524] }, field: { back: 600 }, hills: { back: 660 }, river: { water: 640 }, beach: {}, rain: { road: 664 }, space: {} };
   for (const id of ["lab", "office", "clinic", "home"]) IN[id].board = 1;
   // "city~dusk" is the city at another hour (js/more-places.js)
-  const base = (id) => String(id || "").split("~")[0];
-  root.Places = { CM, k, kin, base, zone: (id) => IN[base(id)] || OUT[base(id)] || {}, inside: (id) => !!IN[base(id)], kit: { at, wood, pal, r, p, line, txt, shade, sky, room, win, green, town, table, desktop, files, clock, hut, bricks, lampPost, road, fields, IN, OUT } };
+  // "kitchen~dusk@k3x9a2…" is the kitchen of one story (js/own-places.js)
+  const base = (id) => String(id || "").split(/[~@]/)[0], zone = (id) => IN[base(id)] || OUT[base(id)] || {};
+  root.Places = { CM, k, kin, base, zone: (id) => (root.Own && String(id).includes("@") ? root.Own.zone(id, zone(id)) : zone(id)), inside: (id) => !!IN[base(id)], kit: { at, wood, pal, r, p, line, txt, shade, sky, room, win, green, town, table, desktop, files, clock, hut, bricks, lampPost, road, fields, IN, OUT, sky0, room0, hut0: hut, hay0: hay, bricks0: bricks, front0: front } };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -4,16 +4,18 @@
   "use strict";
   const W = 1220, H = 870;
   let uid = 0;
+  const kit = { now: null }; // now = what one story wants its trees, clouds, windows … to look like while its own place is drawn (js/own-lands.js)
   const rnd = (seed) => { let s = seed; return () => ((s = (s * 16807) % 2147483647) / 2147483647); };
   const many = (n, seed, f) => { const r = rnd(seed); return Array.from({ length: n }, (_, i) => f(i, r)).join(""); };
   const lin = (id, stops, x2 = 0, y2 = 1) => `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${stops.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}"${a !== undefined ? ` stop-opacity="${a}"` : ""}/>`).join("")}</linearGradient>`;
   const rad = (id, stops) => `<radialGradient id="${id}">${stops.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}"${a !== undefined ? ` stop-opacity="${a}"` : ""}/>`).join("")}</radialGradient>`;
 
   const INK = "#1d2b3a"; // soft comic outline
-  const cloud = (x, y, s, fill = "#fff", o = 0.95) => `<g transform="translate(${x} ${y}) scale(${s})" opacity="${o}"><path d="M-92 26c-30 0-42-44-8-50 2-34 50-44 66-18 20-34 78-22 78 14 34-8 56 20 42 40-6 10-16 14-28 14z" fill="${fill}"/><path d="M-92 26c-20 0-32-20-24-36 10 18 40 22 70 20 40-2 90 6 134-14 2 20-10 30-30 30z" fill="#9fb9d4" opacity=".28"/></g>`;
-  const sun = (x, y, r, g) => `<circle cx="${x}" cy="${y}" r="${r * 3.4}" fill="url(#${g})"/><circle cx="${x}" cy="${y}" r="${r}" fill="#fff3b8"/>`;
+  const cloud = (...a) => (kit.now && kit.now.cloud ? kit.now.cloud(...a) : cloud0(...a)), sun = (...a) => (kit.now && kit.now.sun ? kit.now.sun(...a) : sun0(...a)), tree = (...a) => (kit.now && kit.now.tree ? kit.now.tree(...a) : tree0(...a));
+  const cloud0 = (x, y, s, fill = "#fff", o = 0.95) => `<g transform="translate(${x} ${y}) scale(${s})" opacity="${o}"><path d="M-92 26c-30 0-42-44-8-50 2-34 50-44 66-18 20-34 78-22 78 14 34-8 56 20 42 40-6 10-16 14-28 14z" fill="${fill}"/><path d="M-92 26c-20 0-32-20-24-36 10 18 40 22 70 20 40-2 90 6 134-14 2 20-10 30-30 30z" fill="#9fb9d4" opacity=".28"/></g>`;
+  const sun0 = (x, y, r, g) => `<circle cx="${x}" cy="${y}" r="${r * 3.4}" fill="url(#${g})"/><circle cx="${x}" cy="${y}" r="${r}" fill="#fff3b8"/>`;
   // round tree with light from the upper left
-  const tree = (x, y, s, c = ["#2f7d3b", "#46a04c", "#7cc862"], trunk = "#6b4226") => `<g transform="translate(${x} ${y}) scale(${s})">
+  const tree0 = (x, y, s, c = ["#2f7d3b", "#46a04c", "#7cc862"], trunk = "#6b4226") => `<g transform="translate(${x} ${y}) scale(${s})">
     <ellipse cx="6" cy="2" rx="74" ry="11" fill="#0b2414" opacity=".25"/>
     <path d="M-13 2c6-40 4-70 0-104h26c-3 36-3 66 8 104-12 5-24 5-34 0z" fill="${trunk}"/><path d="M0-66l26-32 8 5-30 44zM-3-78l-24-24-6 6 28 34z" fill="${trunk}"/><path d="M4-100h9c-3 36-3 66 8 102-6 3-12 3-15 3 0-40-4-70-2-105z" fill="#000" opacity=".18"/>
     <path d="M-86-128c-26-26-4-70 30-66 4-42 66-54 88-20 38-12 72 24 54 58 30 20 16 68-22 66-20 26-62 24-76 4-30 14-72-6-74-42z" fill="${c[0]}"/>
@@ -65,9 +67,11 @@
   add("beach", "সমুদ্র সৈকত", "#0c4a6e", (g) => `<defs>${lin(g + "s", [[0, "#39a9ee"], [1, "#dcf5ff"]])}${lin(g + "w", [[0, "#1379b8"], [1, "#5fd6dc"]])}${lin(g + "b", [[0, "#f8e0a6"], [1, "#e0b46a"]])}${rad(g + "u", [[0, "#fff6c9", 0.95], [1, "#fff6c9", 0]])}</defs><rect width="${W}" height="${H}" fill="url(#${g}s)"/>${sun(890, 140, 50, g + "u")}<g class="drift" data-v="9">${cloud(240, 130, 1)}${cloud(560, 80, 0.7)}</g><rect y="380" width="${W}" height="290" fill="url(#${g}w)"/>${ripples(48, 33, 392, 610)}<g class="bob" data-a="5" data-r="1.4"><g transform="translate(560 420) scale(.8)"><path d="M-90 0h180l-30 40h-120z" fill="#7b4a24"/><path d="M0-4v-150" stroke="#5b3a1e" stroke-width="8"/><path d="M6-150q90 60 74 130H6zM-6-130q-60 50-64 110h64z" fill="#fff"/><path d="M6-90q60 10 78 40l-3 30H6z" fill="#e8001d" opacity=".85"/></g></g>
     <path d="M0 640Q300 590 640 640T1220 620V870H0z" fill="url(#${g}b)"/><path class="wave" d="M0 640Q300 590 640 640T1220 620v22Q960 652 640 662T0 664z" fill="#fff" opacity=".8"/>${palm(110, 760, 1.4, 44)}${palm(1130, 740, 1.2, -36)}<g transform="translate(960 790)"><path d="M0 0L-26-230" stroke="#8d5a2f" stroke-width="9"/><path d="M-186-170Q-150-310-34-262 90-290 118-206z" fill="#e8001d"/><path d="M-110-190Q-90-290-34-262-10-240-18-198zM40-212Q40-270-34-262 90-290 118-206z" fill="#fff"/></g>${many(20, 7, (i, r) => `<ellipse cx="${(r() * W).toFixed(0)}" cy="${(700 + r() * 150).toFixed(0)}" rx="${(5 + r() * 9).toFixed(0)}" ry="4" fill="#b98a43" opacity=".5"/>`)}`, { ground: 812 });
 
+  // a place made for one story comes into being when it is asked for (js/own-places.js)
+  const know = (id) => S[id] || (root.Own && id && root.Own.make(id)) || null, kindOf = (id) => String(id).split(/[~@]/)[0], turned = (x) => `<g transform="translate(${W} 0) scale(-1 1)">${x}</g>`;
   function svg(id, blur) {
-    const s = S[id] || S.village, g = `sc${blur ? "b" : ""}${uid++}_`;
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${s.draw(g)}</svg>`;
+    const s = know(id) || S.village, g = `sc${blur ? "b" : ""}${uid++}_`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${s.flip ? turned(s.draw(g)) : s.draw(g)}</svg>`;
   }
   const front = (id) => (S[id] && S[id].front ? `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${S[id].front()}</svg>` : "");
 
@@ -99,7 +103,7 @@
     const im = new Image(); im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W * K}" height="${H * K}"><defs>${BRUSH}</defs><g filter="url(#pt)">${first ? `<g transform="translate(${W / 2} ${H / 2}) scale(1.02) translate(${-W / 2} ${-H / 2})">${inner}</g>` : inner}</g></svg>`);
     await im.decode(); const c = document.createElement("canvas"), w = (c.width = Math.round(W * K)), h = (c.height = Math.round(H * K)), g = c.getContext("2d");
     g.filter = "saturate(1.14) contrast(1.05)"; g.drawImage(im, 0, 0, w, h); g.filter = "none"; g.globalCompositeOperation = "source-atop"; // the same light falls on every layer
-    const a = g.createRadialGradient(w * 0.3, h * 0.05, 0, w * 0.3, h * 0.05, w * 0.75), n = NIGHT[id] || (S[id] && S[id].dark); a.addColorStop(0, n ? "rgba(150,170,255,.10)" : "rgba(255,240,190,.26)"); a.addColorStop(1, "rgba(255,240,190,0)"); g.fillStyle = a; g.fillRect(0, 0, w, h);
+    const a = g.createRadialGradient(w * 0.3, h * 0.05, 0, w * 0.3, h * 0.05, w * 0.75), n = NIGHT[kindOf(id)] || (S[id] && S[id].dark); a.addColorStop(0, n ? "rgba(150,170,255,.10)" : "rgba(255,240,190,.26)"); a.addColorStop(1, "rgba(255,240,190,0)"); g.fillStyle = a; g.fillRect(0, 0, w, h);
     const z = g.createLinearGradient(0, h * 0.55, 0, h); z.addColorStop(0, "rgba(16,22,60,0)"); z.addColorStop(1, "rgba(16,22,60,.3)"); g.fillStyle = z; g.fillRect(0, 0, w, h);
     const blob = await new Promise((ok) => c.toBlob(ok, first ? "image/jpeg" : "image/webp", 0.94)); c.width = 1; return root.keepArt ? root.keepArt(blob, id) : URL.createObjectURL(blob);
   }
@@ -109,13 +113,14 @@
   // the light of another hour, laid over the picture
   const veil = (a, z, g = "v") => `<defs>${lin(g + "veil", [[0, a[0], a[1]], [1, z[0], z[1]]])}</defs><rect width="${W}" height="${H}" fill="url(#${g}veil)"/>`;
   function paint(id) {
+    const own = know(id) && S[id].own, flip = own && S[id].flip; if (own && painted.size > 60) for (const [x, h] of painted) if (x.includes("@") && x !== id) { painted.delete(x); h.then((t) => { for (const m of t.matchAll(/blob:[^"]+/g)) URL.revokeObjectURL(m[0]); }); if (painted.size < 40) break; }
     if (S[id] && S[id].base) return paint(S[id].base).then((h) => h + `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${S[id].veil(`v${uid++}_`)}</svg>`);
     if (!painted.has(id)) painted.set(id, (async () => {
-      const s0 = (await stored())[id]; if (s0) return s0;
-      const box = document.createElement("div"); box.innerHTML = svg(id); const root2 = box.firstChild, ser = (l) => l.map((e) => new XMLSerializer().serializeToString(e)).join("");
+      const s0 = own ? "" : (await stored())[id]; if (s0) return s0;
+      const box = document.createElement("div"); box.innerHTML = svg(id); const root2 = flip ? box.firstChild.firstChild : box.firstChild, ser = (l) => l.map((e) => new XMLSerializer().serializeToString(e)).join("");
       const defs = [...root2.children].filter((e) => e.tagName === "defs"), runs = []; let first = true;
       for (const e of [...root2.children]) { if (e.tagName === "defs") continue; const live = e.matches(MOVING) || !!e.querySelector(MOVING), l = runs[runs.length - 1]; if (l && l.live === live) l.e.push(e); else runs.push({ live, e: [e] }); }
-      const parts = await Promise.all(runs.map(async (r) => { const f = first && !r.live; first = false; const inner = ser(defs) + ser(r.e); return r.live ? `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${inner}</svg>` : `<img class="art" decoding="sync" src="${await bitmap(inner, id, f)}">`; }));
+      const parts = await Promise.all(runs.map(async (r) => { const f = first && !r.live; first = false; const all = ser(defs) + ser(r.e), inner = flip ? turned(all) : all; return r.live ? `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${inner}</svg>` : `<img class="art" decoding="sync" src="${await bitmap(inner, id, f)}">`; }));
       return parts.join("");
     })().catch((e) => { console.warn("painting skipped", id, e); return svg(id); }));
     return painted.get(id);
@@ -123,10 +128,10 @@
   // blurred leaves close to the lens, for outdoor scenes: they slide faster than the picture and give it depth
   let leaves = {};
   function near(id) {
-    id = id.split("~")[0]; const col = PLANTS[id]; if (!col) return "";
-    if (!leaves[id]) { const c = document.createElement("canvas"); c.width = 700; c.height = 300; const g = c.getContext("2d"), r = rnd(id.length * 7 + 3); g.filter = "blur(5px)"; for (const side of [0, 1]) for (let i = 0; i < 15; i++) { const x = side ? 700 - r() * 95 : r() * 95, a = (side ? -1 : 1) * (0.1 + r() * 0.75), len = 70 + r() * 130; g.save(); g.translate(x, 312); g.rotate(a); g.fillStyle = i % 3 ? col : "#0d3320"; g.beginPath(); g.moveTo(-9, 0); g.quadraticCurveTo(-17, -len * 0.6, 0, -len); g.quadraticCurveTo(17, -len * 0.6, 9, 0); g.fill(); g.restore(); } leaves[id] = c.toDataURL("image/png"); }
+    const col = PLANTS[kindOf(id)]; if (!col) return ""; if (!id.includes("@")) id = kindOf(id); let z = 0; for (const x of id) z = (z * 31 + x.codePointAt(0)) % 9973; if (Object.keys(leaves).length > 40) leaves = {};
+    if (!leaves[id]) { const c = document.createElement("canvas"); c.width = 700; c.height = 300; const g = c.getContext("2d"), r = rnd(z + 3); g.filter = "blur(5px)"; for (const side of [0, 1]) for (let i = 0; i < 15; i++) { const x = side ? 700 - r() * 95 : r() * 95, a = (side ? -1 : 1) * (0.1 + r() * 0.75), len = 70 + r() * 130; g.save(); g.translate(x, 312); g.rotate(a); g.fillStyle = i % 3 ? col : "#0d3320"; g.beginPath(); g.moveTo(-9, 0); g.quadraticCurveTo(-17, -len * 0.6, 0, -len); g.quadraticCurveTo(17, -len * 0.6, 9, 0); g.fill(); g.restore(); } leaves[id] = c.toDataURL("image/png"); }
     return leaves[id];
   }
 
-  root.Scenes = { kit: { add, many, lin, rad, cloud, sun, tree, palm, grass, flowers, building, rnd, W, H }, W, H, all: S, svg, front, animator, paint, near, veil, dark: (id) => !!NIGHT[id] || !!(S[id] && S[id].dark), list: () => Object.values(S).filter((s) => !s.hidden).map((s) => ({ id: s.id, name: s.name })) };
+  root.Scenes = { kit: Object.assign(kit, { add, many, lin, rad, cloud, sun, tree, palm, grass, flowers, building, rnd, W, H, ripples, cloud0, sun0, building0: building }), W, H, all: S, know, svg, front, animator, paint, near, veil, dark: (id) => !!NIGHT[kindOf(id)] || !!(S[id] && S[id].dark), list: () => Object.values(S).filter((s) => !s.hidden).map((s) => ({ id: s.id, name: s.name })) };
 })(typeof window !== "undefined" ? window : globalThis);

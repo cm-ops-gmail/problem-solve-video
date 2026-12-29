@@ -39,8 +39,8 @@
   }
   const done = new Map();
   function arrange(set, scene, o = {}) {
-    if (!set || !root.Props || !root.Props.keep) return set; scene = root.Places.base(scene); const ground = o.ground || 806, key = ["§", scene, ground, Math.round(o.hero || 0), o.room || 0, o.pic ? 1 : 0, o.chip ? 1 : 0, o.tall ? 1 : 0, set].join("¦"); if (done.has(key)) return key;
-    const Z = root.Places.zone(scene), inside = root.Places.inside(scene), WHO = PEOPLE(), all = root.Props.parse(set).map((a) => ({ ...a })), hx = Number.isFinite(o.hero) ? 100 + (o.hero / 100) * 1020 : o.pic ? -400 : 290, left = hx < 610, X0 = o.pic ? 130 : 178, X1 = o.pic ? 1090 : 1042;
+    if (!set || !root.Props || !root.Props.keep) return set; const full = scene, Z = root.Places.zone(full); scene = root.Places.base(scene); const ground = o.ground || 806, key = ["§", scene, (Z.top || []).join(), ground, Math.round(o.hero || 0), o.room || 0, o.pic ? 1 : 0, o.chip ? 1 : 0, o.tall ? 1 : 0, set].join("¦"); if (done.has(key)) return key;
+    const inside = root.Places.inside(scene), WHO = PEOPLE(), all = root.Props.parse(set).map((a) => ({ ...a })), hx = Number.isFinite(o.hero) ? 100 + (o.hero / 100) * 1020 : o.pic ? -400 : 290, left = hx < 610, X0 = o.pic ? 130 : 178, X1 = o.pic ? 1090 : 1042;
     let people = all.filter((a) => WHO[a.name]), n0 = people.length, things = all.filter((a) => !WHO[a.name]); const party = things.filter((a) => DECO.test(a.name)); if (things.length > party.length || people.length) things = things.filter((a) => !DECO.test(a.name));
     things = things.filter((a) => !WIDE.test(a.name)); const ask = things.find((a) => /^(?:t|red)$/.test(a.name) && a.label.trim() === "?"); if (ask && people.length) things = things.filter((a) => a !== ask);
     if (o.chip && things.length > 1) things = things.filter((a) => a.name !== "sign"); // the topic is already written in the corner

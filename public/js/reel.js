@@ -259,7 +259,7 @@
     const pool = new Set([...Object.keys(root.Scenes.all), ...(ws.backgrounds || []).map((b) => b.id)]);
     for (const it of items) {
       const b = it.beat;
-      cur = { scene: pool.has(b.scene) ? b.scene : cur.scene, pose: b.pose || (b.kind === "story" ? "neutral" : cur.pose), x: Number.isFinite(b.x) ? b.x : cur.x, size: Number.isFinite(b.size) ? b.size : cur.size };
+      cur = { scene: pool.has(b.scene) || (b.scene && root.Scenes.know(b.scene)) ? b.scene : cur.scene, pose: b.pose || (b.kind === "story" ? "neutral" : cur.pose), x: Number.isFinite(b.x) ? b.x : cur.x, size: Number.isFinite(b.size) ? b.size : cur.size };
       const same = cur.scene === (it.i ? items[it.i - 1].s.scene : cur.scene); cur.prop = b.prop ? (b.prop === "none" ? "" : b.prop) : same && it.i ? items[it.i - 1].s0.prop : ""; cur.guest = b.guest ? (b.guest === "none" ? "" : b.guest) : same && it.i ? items[it.i - 1].s0.guest : "";
       if (b.kind === "story" && !b.face) cur = { ...cur, x: 50 + (cur.x - 50) * 0.9 };
       it.s0 = cur; it.s = cur;
@@ -285,7 +285,7 @@
       const bg = mk("r-bg"), top = mk("r-top"); world = mk("r-world", top);
       for (const id of new Set(items.map((x) => x.s.scene))) {
         const own = (ws.backgrounds || []).find((b) => b.id === id), im = document.createElement("img"); im.src = await backdrop(own ? safeUrl(own.url) : "data:image/svg+xml;charset=utf-8," + encodeURIComponent(root.Scenes.svg(id, true))); bg.appendChild(im); bgs[id] = im;
-        const layer = mk("r-scene", world, own ? `<img class="own" decoding="sync" src="${esc(safeUrl(own.url))}">` : await root.Scenes.paint(id)); scenes[id] = { el: layer, light: own ? 0.3 : root.Scenes.dark(id) ? 0 : id === "rain" ? 0.15 : root.Places.inside(id) ? 0.75 : 0.6, near: own ? "" : root.Scenes.near(id), tick: root.Scenes.animator(layer), ground: own ? 812 : root.Scenes.all[id].ground };
+        const layer = mk("r-scene", world, own ? `<img class="own" decoding="sync" src="${esc(safeUrl(own.url))}">` : await root.Scenes.paint(id)); scenes[id] = { el: layer, light: own ? 0.3 : root.Scenes.dark(id) ? 0 : root.Places.base(id) === "rain" ? 0.15 : root.Places.inside(id) ? 0.75 : 0.6, near: own ? "" : root.Scenes.near(id), tick: root.Scenes.animator(layer), ground: own ? 812 : root.Scenes.all[id].ground };
       }
       await Promise.all([...bg.children, ...world.querySelectorAll("img")].map((i) => i.decode().catch(() => {})));
       burst = mk("r-burst", world); rayA = mk("r-rays", burst); rayA.style.backgroundImage = `url(${rays("#f4511e", "#ff7a3d")})`; rayB = mk("r-rays", burst); rayB.style.backgroundImage = `url(${rays("#0f8f4a", "#24b765")})`;

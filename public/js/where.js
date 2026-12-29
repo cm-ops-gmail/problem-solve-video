@@ -6,7 +6,7 @@
   const N = (s) => String(s || "").normalize("NFC"), L = "(?<![\\p{L}\\p{M}])", E = "(?:ে|ের|র|টা|টি|য়|তে|কে|ও|ই|গুলো|রা)?(?![\\p{L}\\p{M}])";
   // ?word = a hint only (a mother may be anywhere)
   // "word" matches the start of a word (বাজার, বাজারে, বাজারের), "word." only the word itself with a common ending
-  const re = (s) => new RegExp(s.trim().split("|").map((w) => { w = w.trim(); const whole = w.endsWith("."), x = N(whole ? w.slice(0, -1) : w); return L + x + (whole ? N(E) : ""); }).join("|"), "gu");
+  const re = (s) => new RegExp(L + "(?:" + s.trim().split("|").map((w) => { w = w.trim(); const whole = w.endsWith("."), x = N(whole ? w.slice(0, -1) : w); return x + (whole ? N(E) : ""); }).join("|") + ")", "gu");
   // place = what a story says when it happens there = what its topic is about when it belongs there
   const WORDS = `
 classroom = ক্লাস|বোর্ডে|ব্ল্যাকবোর্ড|শ্রেণিকক্ষ|বেঞ্চ|রোল নম্বর|খাতা জমা = 

@@ -265,7 +265,7 @@
   const PIC = { pulley: "কপিকল", river: "নদী ও নৌকা", heart: "হৃৎপিণ্ড", eye: "চোখ", cell: "কোষ", dna: "ডিএনএ", atom: "পরমাণু", pythagoras: "পিথাগোরাস", tide: "জোয়ার-ভাটা", binary: "বাইনারি", network: "নেটওয়ার্ক", clock: "ঘড়ি" };
   const F = (n, h) => `<label class="f">${n}${h}</label>`, txt = (k, v, r) => (r ? `<textarea rows="${r}" data-k="${k}">${esc(v)}</textarea>` : `<input data-k="${k}" value="${esc(v)}">`);
   function form(b, v) {
-    const story = v.layout === "story", w = b.kind === "write" || b.kind === "title" || b.kind === "answer", scn = Scenes.list().concat(grounds()).map((s) => [s.id, s.name]); let h = "";
+    const story = v.layout === "story", w = b.kind === "write" || b.kind === "title" || b.kind === "answer", scn = [...(/@/.test(b.scene || "") && Scenes.know(b.scene) ? [Scenes.know(b.scene)] : []), ...Scenes.list(), ...grounds()].map((s) => [s.id, s.name]); let h = "";
     if (w || b.kind === "end") h += F(b.kind === "end" ? "বড় লেখা" : "লেখা <small>(সূত্র $…$ এর মধ্যে)</small>", txt("text", b.text || "", 2));
     if (b.stale) h += `<div class="stale">লেখা বদলেছ। নিচের কথাটাও মিলিয়ে নাও। <button class="link" data-do="fresh">ঠিক আছে</button></div>`;
     h += F("যা বলবে", txt("say", b.say || "", 3));
