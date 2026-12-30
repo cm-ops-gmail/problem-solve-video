@@ -24,7 +24,7 @@
   // stories written for one topic (js/written/*.js), a line each: "subject | chapter number | topic | scene | opening | question | idea | ending | the main picture"; js/compose.js acts out the lines around that picture
   function written(cls, text) {
     for (const row of text.trim().split("\n")) {
-      const [sub, no, topic, sc, hook, ask, idea, end, ...last] = row.split(" | "), pic = last.join(" | "), key = [cls, sub, no].join("|"), id = "w" + hash(key + norm(topic)).toString(36), calm = sc.includes("!"), h = hash(topic); let S = null; const sets = () => { if (!S) { S = root.Compose.shots({ cls, sub, ch: "", topic }, { hook, ask, idea, end, calm, demo: "", pic }); S[2] = pic.trim(); } return S; };
+      const [sub, no, topic, sc, hook, ask, idea, end, ...last] = row.split(" | "), pic = last.join(" | "), key = [cls, sub, no].join("|"), name = "w" + hash(key + norm(topic)).toString(36), id = byId.has(name) ? name + hash(hook).toString(36) : name /* a chapter may list one topic name twice */, calm = sc.includes("!"), h = hash(topic); let S = null; const sets = () => { if (!S) { S = root.Compose.shots({ cls, sub, ch: "", topic }, { hook, ask, idea, end, calm, demo: "", pic }); S[2] = pic.trim(); } return S; };
       const shots = [["w", hook], ["t", ask], ["e", idea], [calm ? "g" : "h", end]].map(([p, text], i) => ({ p: i === 0 && !calm ? "wrp"[h % 3] : i === 1 && !calm ? "ts"[h % 2] : p, x: 18, text, get set() { return sets()[i]; } }));
       const t = { id, own: 1, cls, sub, no, topic, scene: sc.replace("!", ""), calm, demo: "", hook, shots }; byId.set(id, t); if (!own.has(key)) own.set(key, []); own.get(key).push(t);
     }
