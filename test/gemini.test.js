@@ -37,6 +37,7 @@ before(async () => {
     if (f.type === "image") { n++; if (broken) return out({ error: { status: "FAILED_PRECONDITION", message: "billing is not enabled" } }, 400); if (n === 2) return out({ error: { status: "UNAVAILABLE", message: "busy" } }, 503); return give({ type: "image", mime_type: "image/jpeg", data: pic(n).toString("base64") }); }
     return give({ type: "video", mime_type: "video/mp4", uri: "https://generativelanguage.googleapis.com/v1beta/files/abc-1:download?alt=media" });
   }).listen(FAKE, "127.0.0.1");
+  assert.ok(await fetch(U).then(() => false, () => true), `port ${PORT} is taken: another copy of the tool would lend the tests its real data`);
   srv = spawn("node", ["server.js"], { cwd: dir, env: { ...process.env, PORT, REEL_DATA: DATA, GEMINI_BASE: `http://127.0.0.1:${FAKE}` }, stdio: "ignore" });
   for (let i = 0; i < 50 && !(await fetch(U).then(() => 1, () => 0)); i++) await wait(100);
   b = await puppeteer.launch({ executablePath: findChrome(), headless: "shell" }); g = await b.newPage(); g.on("pageerror", (e) => errs.push(e.message)); await g.setViewport({ width: 1500, height: 980 }); await g.goto(U); await until(() => !!window.Studio && !!document.querySelector("#home [data-new]")); await tap("#home [data-new]"); await tap("#picker [data-skip]");

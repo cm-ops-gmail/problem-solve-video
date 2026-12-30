@@ -22,6 +22,7 @@ const read = (t) => g.evaluate(async (x) => (await ReelExtract.fromText(x)).prob
 const status = (...a) => +execFileSync("curl", ["-s", "-o", "/dev/null", "-w", "%{http_code}", ...a]);
 
 before(async () => {
+  assert.ok(await fetch(U).then(() => false, () => true), `port ${PORT} is taken: another copy of the tool would lend the tests its real data`);
   srv = spawn("node", ["server.js"], { cwd: dir, env: { ...process.env, PORT, REEL_DATA: DATA }, stdio: "ignore" });
   for (let i = 0; i < 50 && !(await fetch(U).then(() => 1, () => 0)); i++) await wait(100);
   b = await puppeteer.launch({ executablePath: findChrome(), headless: "shell", args: ["--autoplay-policy=no-user-gesture-required"] });
