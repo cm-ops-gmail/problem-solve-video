@@ -184,4 +184,10 @@ test("the Teacher Insights voice speaks offline and gives word times", async () 
   assert.equal(await g.evaluate(() => document.querySelector("#voice").options[0].value), "teacher");
 });
 
+test("the Bangladeshi woman's voice speaks offline, and every word keeps its time", async () => {
+  const say = (voice, text) => fetch(U + "/api/voice", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: [{ id: "a", text }], voice, speed: 0 }) }).then((r) => r.json()).then((r) => r.a), t = "ঔষধ কী? ৩ ঘণ্টায় ট্রেনটি যায় ৬০ কিলোমিটার!", a = await say("apa", t), b = await say("teacher", t);
+  assert.ok(a.dur > 3 && a.dur < 10, String(a.dur)); assert.notEqual(a.key, b.key); assert.equal(a.marks.length, t.split(" ").length); a.marks.forEach((m, i) => assert.ok(m[2] >= m[1] && (!i || m[1] >= a.marks[i - 1][1])));
+  assert.ok(await g.evaluate(() => !!document.querySelector('#voice [value="apa"]')));
+});
+
 test("no page errors", () => assert.deepEqual(errs, []));

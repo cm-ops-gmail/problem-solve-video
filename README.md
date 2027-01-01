@@ -68,6 +68,7 @@ MCQ, CQ বা অঙ্ক থেকে রিল ভিডিও। সব HTM
 | `public/js/people.js` | চরিত্রের ভান্ডার ও প্রম্পট |
 | `public/js/home.js` | হোম পেজ |
 | `public/js/app.js` | এডিটর |
+| `models/bn-apa/` | আপা: বাংলাদেশি নারীকণ্ঠ (অফলাইন) |
 | `models/bn-voice/` | টিচার ইনসাইটসের বাংলা কণ্ঠ (অফলাইন) |
 | `public/scrape/` | Word থেকে প্রশ্ন পড়া (MCQ scraper থেকে নেওয়া + `extract.js`) |
 | `lib/` | কণ্ঠ ও মিক্স, MP4 |
@@ -75,7 +76,7 @@ MCQ, CQ বা অঙ্ক থেকে রিল ভিডিও। সব HTM
 
 `npm test` সব পরীক্ষা চালায়। লাগে: Node 22, ffmpeg, Chrome, `.venv`-এ onnxruntime আর numpy (টিচার ইনসাইটসের কণ্ঠ), edge-tts (অনলাইন কণ্ঠ)।
 
-কণ্ঠের কৃতিত্ব: [indic-tiny-tts-bengali](https://huggingface.co/sulabhkatiyar/indic-tiny-tts-bengali), sulabhkatiyar, CC BY 4.0; Rasa ডেটাসেট, AI4Bharat, CC BY 4.0; vocoder Vocos, MIT।
+কণ্ঠের কৃতিত্ব: [indic-tiny-tts-bengali](https://huggingface.co/sulabhkatiyar/indic-tiny-tts-bengali), sulabhkatiyar, CC BY 4.0; Rasa ডেটাসেট, AI4Bharat, CC BY 4.0; vocoder Vocos, MIT। “আপা” কণ্ঠ: [bangladeshi-bangla-tts-vits](https://huggingface.co/EMTIAZZ/bangladeshi-bangla-tts-vits), Emtiaz Uddin Ahmed, Apache 2.0।
 
 ## Gemini (optional)
 

@@ -13,4 +13,5 @@ class Site(SimpleHTTPRequestHandler):
     def end_headers(self): self.send_header("Connection", "close"); super().end_headers()
     def log_message(self, *a): pass
 
+ThreadingHTTPServer.request_queue_size = 128 # the page asks for many files at once; with the usual 5 some get lost
 ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1]) if len(sys.argv) > 1 else 4320), partial(Site, directory=str(ROOT / "public"))).serve_forever()

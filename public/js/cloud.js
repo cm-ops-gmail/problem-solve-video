@@ -15,7 +15,7 @@
   function job(work) { const j = { id: Math.random().toString(36).slice(2) + Date.now().toString(36), state: "wait", stage: "লাইনে আছে", ac: new AbortController() }; jobs.set(j.id, j); work(j).then((r) => { j.state = "done"; j.result = r; }, (e) => { console.error(e); j.state = "error"; j.error = e.message; }); return { job: j.id }; }
 
   // ---------- voice ----------
-  const VOICES = ["teacher", "nabanita", "pradeep", "tanishaa", "bashkar"], asked = new Map();
+  const VOICES = ["teacher", "apa", "nabanita", "pradeep", "tanishaa", "bashkar"], asked = new Map();
   async function speak(text, voice, speed) {
     const s = await S, v = VOICES.includes(voice) ? voice : "teacher", said = s.speakable(text), r = Math.max(-30, Math.min(40, Math.round(+speed || 0))); if (!/[\p{L}\p{N}]/u.test(said)) return null;
     const key = await sha([v, r, said, "1"].join("|")), at = "/voice/" + key; let have = await Disk.get(at);

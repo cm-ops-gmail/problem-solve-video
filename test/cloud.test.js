@@ -19,6 +19,11 @@ test("a khata video from topic to MP4, with the Teacher Insights voice", async (
   const cmp = execFileSync("sh", ["-c", `ffmpeg -i "$0/a.png" -i "$0/b.png" -filter_complex "[0]crop=iw*.8:ih*.8,scale=432:768,format=rgb24[a];[1]crop=iw*.8:ih*.8,scale=432:768,format=rgb24[b];[a][b]psnr" -f null - 2>&1`, DATA]).toString(); assert.ok(+/average:([\d.]+)/.exec(cmp)[1] > 24, cmp.slice(-200));
 });
 
+test("the website's own server part speaks with both offline voices", async () => {
+  const n = []; for (const voice of ["apa", "teacher"]) { const r = await fetch(U + "/api/voice", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: "গাছ আমাদের অক্সিজেন দেয়।", voice, speed: 0 }) }), b = Buffer.from(await r.arrayBuffer()), k = b.readUInt32LE(0), wav = b.subarray(4 + k); n.push([r.status, JSON.parse(b.subarray(4, 4 + k).toString()).words.length, (wav.length - 44) / wav.readUInt32LE(28), wav.readUInt32LE(24)]); }
+  for (const [s, w, d] of n) { assert.equal(s, 200); assert.equal(w, 4); assert.ok(d > 1 && d < 6, String(d)); } assert.deepEqual(n.map((x) => x[3]), [22050, 24000]);
+});
+
 test("works, characters and pictures are still there after a reload", async () => {
   await wait(900); const u = await g.evaluate(async () => { const c = document.createElement("canvas"); c.width = 300; c.height = 500; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, 300, 500); x.fillStyle = "#c33"; x.fillRect(100, 60, 100, 380); x.fillStyle = "#fff"; x.fillRect(130, 200, 40, 40); const r = await fetch("/api/cutout", { method: "POST", body: await new Promise((k) => c.toBlob(k)) }); return (await r.json()).url; }); assert.match(u, /^\/media\/art\/[0-9a-f]{40}-c\.png$/);
   await g.goto(U + "/"); await g.waitForSelector("#home .hm-work"); const im = await g.evaluate(async (u) => { const i = new Image(); i.src = u; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const x = c.getContext("2d"); x.drawImage(i, 0, 0); return [i.width, i.height, x.getImageData(50, 160, 1, 1).data[3], x.getImageData(50, 160, 1, 1).data[1]]; }, u); assert.deepEqual(im, [100, 380, 255, 255]); // cut to the figure; the white inside it stays
