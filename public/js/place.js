@@ -22,18 +22,33 @@
     if (a.name[0] === "%") b = [-280, -545, 560, 560]; else if (typeof document !== "undefined" && document.body) { if (!probe || !probe.isConnected) { const d = document.createElement("div"); d.style.cssText = "position:absolute;left:-9999px;top:0;width:10px;height:10px;overflow:hidden"; d.innerHTML = `<svg viewBox="0 0 10 10" width="10" height="10"><g></g></svg>`; document.body.appendChild(d); probe = d.querySelector("g"); } probe.innerHTML = root.Props.draw({ ...a, w: a.w || 200 }).svg; const r = probe.getBBox(); probe.innerHTML = ""; if (r.width > 0) b = [r.x, r.y, r.width, r.height]; }
     if (!b) b = EMOJI(a.name) ? [-68, -105, 136, 115] : /^(?:t|red|green|card|fact|facton|goal|goalok)$/.test(a.name) ? [-110, -140, 220, 150] : [-150, -240, 300, 250]; seen.set(id, b); return b;
   }
-  const PAD = 26;
+  const PAD = 42; // room to the edge of the board or the cloud, also while a thing swings
   // empty bands between things close up, along one side
   function squeeze(items, lo, hi, gap) {
     const l = items.map((i) => [i[lo], i[hi]]).sort((a, b) => a[0] - b[0]); let end = -1e9, cut = 0; const cuts = []; for (const [a, b] of l) { if (end > -1e9 && a - end > gap) { cut += a - end - gap; } cuts.push([a, cut]); end = Math.max(end, b); }
     for (const i of items) { const c = cuts.filter((q) => q[0] <= i[lo]).pop()[1]; i[lo] -= c; i[hi] -= c; }
   }
+  // An arrow needs clear ground between its two sides, and nothing may cover its neighbour: what stands too close moves away, and then everything gets smaller together.
+  const ARROW = (a) => a.name === "arrow" && /^-?(?:0|180)?(?:\||$)/.test(a.label), MAY = /^(?:circle|beam|angle|crack|river|field|road|mati|bhabna|bubble|nline|rekha)$/;
+  function spread(I) {
+    const cx = (i) => (i.l + i.r) / 2, cy = (i) => (i.t + i.m) / 2, push = (from, d, k0, k1, c) => { for (const i of I) if (i !== from && c(i) >= c(from) - 1) { i[k0] += d; i[k1] += d; } from[k0] += d; from[k1] += d; };
+    for (const w of I.filter((i) => ARROW(i.a))) {
+      const near = I.filter((i) => i !== w && !ARROW(i.a) && i.t < w.m - 4 && i.m > w.t + 4), A = near.filter((i) => cx(i) < cx(w)).sort((p, q) => q.r - p.r)[0], B = near.filter((i) => cx(i) >= cx(w)).sort((p, q) => p.l - q.l)[0]; if (!A || !B) { const N = A || B, d = !N ? 0 : A ? A.r + 14 - w.l : B.l - 14 - w.r; if (N && (A ? d > 0 : d < 0)) { if (A) push(w, d, "l", "r", cx); else { w.l += d; w.r += d; } } continue; } // only one side has a neighbour: the arrow itself steps off it
+      const [turn, word = "", len = "200"] = w.a.label.split("|"), want = Math.max(84, [...word].filter((c) => !/\p{M}/u.test(c)).length * 25 * w.a.s), gap = B.l - A.r - 24; if (gap < want) push(B, want - gap, "l", "r", cx);
+      const room = B.l - A.r - 24, n = Math.round(Math.min(+len || 200, room / w.a.s)), back = Math.abs(+turn) === 180; if (n < (+len || 200)) { w.a.label = [turn, word, n].join("|"); w.a.art = "arrow||" + w.a.label; w.b = box(w.a); } const mid = (A.r + B.l) / 2, half = (n / 2) * w.a.s; w.a.x = mid + (back ? half : -half); w.l = w.a.x + w.b[0] * w.a.s; w.r = w.l + w.b[2] * w.a.s;
+    }
+    const L = I.filter((i) => !MAY.test(i.a.name) && i.a.name !== "arrow");
+    for (let k = 0; k < 24; k++) { let moved = 0;
+      for (let p = 0; p < L.length; p++) for (let q = p + 1; q < L.length; q++) { const a = L[p], b = L[q], ox = Math.min(a.r, b.r) - Math.max(a.l, b.l), oy = Math.min(a.m, b.m) - Math.max(a.t, b.t); if (ox <= 0 || oy <= 0) continue; const small = Math.min((a.r - a.l) * (a.m - a.t), (b.r - b.l) * (b.m - b.t)), part = (ox * oy) / small; if (part < 0.07 || part > 0.62) continue; /* a hair's breadth does not matter; something that lies right on another was meant to */
+        moved = 1; if (ox <= oy * 1.15) { const r = cx(a) > cx(b) ? a : b; push(r, ox + 8, "l", "r", cx); } else { const r = cy(a) > cy(b) ? a : b; push(r, oy + 6, "t", "m", cy); } }
+      if (!moved) break; }
+  }
   // things keep their places to each other and fill the rectangle [x0, y0, x1, y1]
   function fill(list, [x0, y0, x1, y1], ground, most = 1.45) {
-    const heads = list.filter((a) => a.name === "sign").map((a) => ({ ...a, name: "t", art: "t||" + a.label, s: 0.62 })); let rest = list.filter((a) => a.name !== "sign"), out = [], top = y0 + PAD; const W = x1 - x0 - PAD * 2;
+    const heads = list.filter((a) => a.name === "sign").map((a) => ({ ...a, name: "t", art: "t||" + a.label, s: 0.62 })); let rest = list.filter((a) => a.name !== "sign").map((a) => ({ ...a })), out = [], top = y0 + PAD; const W = x1 - x0 - PAD * 2;
     for (const a of heads) { const b = box(a), s = Math.min(rest.length ? 0.62 : 1, W / b[2]); out.push({ ...a, s, x: (x0 + x1) / 2 - (b[0] + b[2] / 2) * s, y: ground - (top - b[1] * s) }); top += b[3] * s + 14; }
     if (!rest.length) { const h = top - 14 - y0 - PAD, d = (y1 - PAD - top + 14) / 2; void h; for (const a of out) a.y -= d; return out; }
-    const I = rest.map((a) => { const b = box(a); return { a, b, l: a.x + b[0] * a.s, r: a.x + (b[0] + b[2]) * a.s, t: -a.y + b[1] * a.s, m: -a.y + (b[1] + b[3]) * a.s }; }); squeeze(I, "l", "r", 26); squeeze(I, "t", "m", 16);
+    const I = rest.map((a) => { const b = box(a); return { a, b, l: a.x + b[0] * a.s, r: a.x + (b[0] + b[2]) * a.s, t: -a.y + b[1] * a.s, m: -a.y + (b[1] + b[3]) * a.s }; }); squeeze(I, "l", "r", 26); squeeze(I, "t", "m", 16); spread(I); squeeze(I, "l", "r", 26); squeeze(I, "t", "m", 16);
     const L = Math.min(...I.map((i) => i.l)), R = Math.max(...I.map((i) => i.r)), T = Math.min(...I.map((i) => i.t)), B = Math.max(...I.map((i) => i.m)), H = y1 - PAD - top, z = Math.min(W / (R - L), H / (B - T), most), ox = (x0 + x1) / 2 - ((L + R) / 2) * z, oy = top + H / 2 - ((T + B) / 2) * z;
     return out.concat(I.map(({ a, b, l, t }) => ({ ...a, s: a.s * z, x: ox + l * z - b[0] * a.s * z, y: ground - (oy + t * z - b[1] * a.s * z), move: !/^(?:float|spin|blink|grow|wait|fade|swing|jump)$/.test(a.move) || (!EMOJI(a.name) && !/^(?:float|spin|blink|grow|wait|fade)$/.test(a.move)) ? "" : a.move === "jump" ? "swing" : a.move })));
   }
@@ -97,5 +112,5 @@
     const cnt = {}; for (const a of res) { cnt[a.key] = (cnt[a.key] || 0) + 1; if (cnt[a.key] > 1) a.key += "~" + cnt[a.key]; }
     root.Props.keep(key, res); done.set(key, 1); return key;
   }
-  root.Place = { arrange, REAL, mid };
+  root.Place = { arrange, REAL, mid, box };
 })(typeof window !== "undefined" ? window : globalThis);

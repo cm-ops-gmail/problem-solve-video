@@ -171,13 +171,8 @@
     for (let i = 0; i < 24; i++) g.drawImage(o, pad + Math.cos((i / 24) * 6.2832) * 6, pad + Math.min(0, Math.sin((i / 24) * 6.2832) * 6));
     g.drawImage(m, pad, pad); c.naturalWidth = c.width; c.naturalHeight = c.height; ready.set(img, c); return c;
   }
-  // rays behind a big title
-  let raysUrl = {};
-  function rays(a, b) {
-    const k = a + b; if (raysUrl[k]) return raysUrl[k]; const n = 900, c = document.createElement("canvas"); c.width = c.height = n; const g = c.getContext("2d"); g.fillStyle = a; g.fillRect(0, 0, n, n); g.fillStyle = b;
-    for (let i = 0; i < 18; i++) { const x = (i / 18) * 6.2832; g.beginPath(); g.moveTo(n / 2, n / 2); g.arc(n / 2, n / 2, n, x, x + 0.175); g.fill(); }
-    const r = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n * 0.52); r.addColorStop(0, "rgba(255,255,255,.6)"); r.addColorStop(0.5, "rgba(255,255,255,0)"); r.addColorStop(1, "rgba(20,10,40,.3)"); g.fillStyle = r; g.fillRect(0, 0, n, n); return (raysUrl[k] = c.toDataURL("image/jpeg", 0.92));
-  }
+  // what may stand beside the hero on the question screen, and a number out of words
+  const THINGS = /^(?:hut|house|building|factory|stall|pot|beaker|glass|book|bulb|battery|plant|gach|nouka|scale|thermo|pcell|acell|tri|quad|graph|bars|flag|minar|smriti|coil|molecule|jama|table|pc|clock|torch|ayna|masjid|stupa|ballot|box|coin|khata|pizza|earthin|seed|chula|basket|ladder|paper|cyl|circle|angle)$/, hashOf = (s) => { let h = 7; for (const c of String(s)) h = (h * 31 + c.codePointAt(0)) >>> 0; return h; };
   let beamUrl = "";
   function beams() { // soft light falling in from the upper left
     if (beamUrl) return beamUrl; const c = document.createElement("canvas"); c.width = 700; c.height = 500; const g = c.getContext("2d"); g.filter = "blur(9px)";
@@ -265,7 +260,7 @@
       it.s0 = cur; it.s = cur;
       if (cur.prop === "boat" && (poses.seat || poses.sit) && SEATED[cur.pose]) it.s = { ...cur, pose: SEATED[cur.pose] }; if (cur.prop === "umbrella" && (poses.umbrella || poses.umbrellarun) && WET[cur.pose]) it.s = { ...cur, pose: WET[cur.pose] };
       const burst = story && (b.kind === "question" ? "ask" : b.kind === "answer" && Object.keys(project.options || {}).length ? "win" : "");
-      if (burst) { it.burst = burst; it.s = { ...cur, x: 50, size: 0.8, pose: b.pose || (burst === "ask" ? "point" : "celebrate") }; }
+      if (burst) { it.burst = burst; const ask = items.find((x) => x.beat.kind === "question"), n = ask && Number.isFinite(ask.beat.look) ? ask.beat.look : Math.floor(hashOf((ask || it).beat.id + (project.title || "")) % root.Looks.names.length); it.look = root.Looks.make([b.id, project.title, burst].join("|"), { n: burst === "ask" ? n : n + 7, tone: burst }); it.s = { ...cur, x: { mid: 50, left: 30, right: 70 }[it.look.at], size: 0.8, pose: b.pose || (burst === "ask" ? "point" : "celebrate") }; }
     }
     // the camera drifts slowly in every beat and glides into the next one: its position and its speed never jump
     let cut = 0;
@@ -276,11 +271,12 @@
       const px = p ? p.endX : it.s.x; it.fromX = px; it.endX = b.move === "walk" ? it.s.x + 14.7 : it.s.x;
     });
     // everything in a story shot stands where it would really be, at its real size (js/place.js)
-    const groundOf = (id) => (root.Scenes.all[id] ? root.Scenes.all[id].ground : 812), inside = (it) => { const b = it.beat, st = b.kind === "story", im = st && hasChar ? pose(it.s.pose) : null; return root.Place.arrange(b.set, it.s.scene, { ground: groundOf(it.s.scene), pic: !st, chip: st && !!b.chip, ...(st ? { hero: it.s.x, tall: !!im, room: im ? Math.round(Math.min(230, (610 * it.s.size * im.naturalWidth) / im.naturalHeight / 2) * 0.95) + 24 : 130 } : {}) }); };
+    const T0 = project.topic || {}, seed = [T0.cls, T0.sub, T0.ch, T0.topic, project.question || project.title].filter(Boolean).join("|"); // the people of this topic: the same all through this video, others in the next one
+    const groundOf = (id) => (root.Scenes.all[id] ? root.Scenes.all[id].ground : 812), inside = (it) => { const b = it.beat, st = b.kind === "story", im = st && hasChar ? pose(it.s.pose) : null; return root.Place.arrange(root.Figures.cast(b.set, seed), it.s.scene, { ground: groundOf(it.s.scene), pic: !st, chip: st && !!b.chip, ...(st ? { hero: it.s.x, tall: !!im, room: im ? Math.round(Math.min(230, (610 * it.s.size * im.naturalWidth) / im.naturalHeight / 2) * 0.95) + 24 : 130 } : {}) }); };
     const camAt = (it, lt) => { const c = it.cam, z = c.z + c.dz * lt, x = -(z - 1) * c.x, y = -(z - 1) * c.y; return [x, y, z]; };
 
     // ---------- scene card ----------
-    let cold, warm, world, burst, burstT, rayA, rayB, beam, dust = [], ghostEl, ghostCv, scenes = {}, bgs = {}, charEl, charCv, charSh, inset, insetCv, shots = [], dim, grid, diaHost, backEl, backTick, hullEl, brolly, panels = [], setEl, setAct, mateEl, mateCv, faceEl, faceBg, faceCv;
+    let cold, warm, world, burst, burstT, beam, dust = [], ghostEl, ghostCv, scenes = {}, bgs = {}, charEl, charCv, charSh, inset, insetCv, shots = [], dim, grid, diaHost, backEl, backTick, hullEl, brolly, panels = [], setEl, setAct, mateEl, mateCv, faceEl, faceCv;
     if (story) {
       const bg = mk("r-bg"), top = mk("r-top"); world = mk("r-world", top);
       for (const id of new Set(items.map((x) => x.s.scene))) {
@@ -288,7 +284,11 @@
         const layer = mk("r-scene", world, own ? `<img class="own" decoding="sync" src="${esc(safeUrl(own.url))}">` : await root.Scenes.paint(id)); scenes[id] = { el: layer, light: own ? 0.3 : root.Scenes.dark(id) ? 0 : root.Places.base(id) === "rain" ? 0.15 : root.Places.inside(id) ? 0.75 : 0.6, near: own ? "" : root.Scenes.near(id), tick: root.Scenes.animator(layer), ground: own ? 812 : root.Scenes.all[id].ground };
       }
       await Promise.all([...bg.children, ...world.querySelectorAll("img")].map((i) => i.decode().catch(() => {})));
-      burst = mk("r-burst", world); rayA = mk("r-rays", burst); rayA.style.backgroundImage = `url(${rays("#f4511e", "#ff7a3d")})`; rayB = mk("r-rays", burst); rayB.style.backgroundImage = `url(${rays("#0f8f4a", "#24b765")})`;
+      burst = mk("r-burst", world);
+      if (items.some((x) => x.burst)) { // the screen of the question and of the answer, with the things of this topic beside the hero
+        const pics = []; for (const it of items) for (const a of it.beat.set && it.beat.kind === "story" ? root.Props.parse(it.beat.set) : []) if (pics.length < 2 && !root.Props.WHO[a.name] && a.s > 0 && (/^[a-z]/.test(a.name) ? THINGS.test(a.name) : !/^[%➡⬅⬆⬇↔🚫✅❌❓❗⭐✨🎉💥🔴🟢]/u.test(a.name)) && !pics.some((q) => q.name === a.name)) pics.push(a); await root.Props.ready();
+        for (const it of items) if (it.burst) { const el = mk("r-look", burst), L = root.Looks.mount(el, it.look); await L.ready; const spots = { mid: [[292, 690], [928, 690]], left: [[694, 700], [926, 640]], right: [[526, 700], [294, 640]] }[it.look.at]; let art = ""; pics.forEach((a, i) => { const q = root.Place.box(a), k = Math.min(150 / q[2], 150 / q[3]), [x, y] = spots[i]; art += `<g class="rl" data-x="${x}" data-y="${y}"><circle r="110" fill="#fff" stroke="#17244d" stroke-width="9"/><g transform="translate(${(-(q[0] + q[2] / 2) * k).toFixed(1)} ${(-(q[1] + q[3] / 2) * k).toFixed(1)}) scale(${k.toFixed(4)})">${root.Props.draw({ ...a, w: a.w || 200 }).svg}</g></g>`; }); let G = []; if (art) { const h = mk("r-set", el, `<svg viewBox="0 0 1220 870" width="1220" height="870">${art}</svg>`); G = [...h.querySelectorAll(".rl")]; }
+          it.lookEl = el; it.lookTick = (t, lt) => { L.tick(t); G.forEach((g, i) => { const k = back(clamp((lt - 0.35 - i * 0.18) / 0.5)); g.setAttribute("transform", `translate(${g.dataset.x} ${(+g.dataset.y + Math.sin(t * 1.6 + i * 2) * 9).toFixed(2)}) rotate(${(Math.sin(t * 1.2 + i * 3) * 4).toFixed(2)}) scale(${Math.max(0.001, k).toFixed(4)})`); }); }; } }
       const uses = (f) => items.some((x) => f(x.s));
       if (root.Props && items.some((it) => it.beat.set)) { // what is drawn for this topic: one layer behind the hero; a set shown in several beats just stays
         setEl = mk("r-set", world); setAct = root.Props.stage(setEl); await root.Props.ready(); let run = null, last = null; for (const it of items) { const b = it.beat, set = b.set ? inside(it) : b.set; it.setText = set; if (it.burst || !b.set || b.demo) { if (!b.face) last = null; run = null; continue; } if (!run || run.set !== set || run.scene !== it.s.scene) { run = { set, scene: it.s.scene, from: it.start, prev: last && last.scene === it.s.scene ? last : null }; } it.set = run; run.end = it.end; last = run; } setAct.order([...new Set(items.filter((x) => x.set).map((x) => x.setText))]); }
@@ -298,7 +298,7 @@
       for (const id in scenes) { const f = root.Scenes.front(id); if (f) { const l = mk("r-scene", world, f); scenes[id].front = l; scenes[id].tickFront = root.Scenes.animator(l); } }
       for (const id in scenes) if (scenes[id].near) { const e = mk("r-near", top); e.style.backgroundImage = `url(${scenes[id].near})`; scenes[id].nearEl = e; }
       beam = mk("r-beam", top); beam.style.backgroundImage = `url(${beams()})`; for (let k = 0, q = 11; k < 18; k++) { const r = () => ((q = (q * 16807) % 2147483647) / 2147483647); r(); const e = mk("r-dust", top), z = 5 + r() * 13; css(e, { width: z, height: z, left: 0, top: 0 }); dust.push({ e, x: r() * 1100, y: r() * 870, v: 8 + r() * 20, p: r() * 6, o: 0.25 + r() * 0.5 }); }
-      if (items.some((x) => x.beat.kind === "story" && x.beat.face)) { faceEl = mk("r-face", top); faceBg = mk("r-rays", faceEl); if (hasChar) { faceCv = document.createElement("canvas"); faceEl.appendChild(faceCv); } }
+      if (items.some((x) => x.beat.kind === "story" && x.beat.face)) { faceEl = mk("r-face", top); for (const it of items) if (it.beat.kind === "story" && it.beat.face) { const el = mk("r-look", faceEl), L = root.Looks.mount(el, root.Looks.make([it.beat.id, it.beat.face].join("|"), { tone: it.beat.face })); await L.ready; css(el, { left: -100 }); it.faceLook = { el, tick: L.tick }; } if (hasChar) { faceCv = document.createElement("canvas"); faceEl.appendChild(faceCv); } }
       // the picture beside the hero that shows what is being said; it stays while the lines keep the same one
       let run = null; for (const it of items) { const b = it.beat; if (b.kind !== "story" || !b.demo || b.face || it.s.guest) { run = null; continue; } const key = b.demo === "img" ? "img" + b.img : b.demo; if (!run || run.key !== key) { const own = b.demo === "img" ? safeUrl(b.img) : "", d = own ? { html: `<img src="${esc(own)}">`, tick() {} } : root.Demos ? root.Demos.make(b.demo) : null; if (!d) { run = null; continue; } run = { key, from: it.start, tick: d.tick, el: mk("r-demo", top, d.html) }; panels.push(run); } it.demo = run; }
       cold = mk("r-mood cold", top); warm = mk("r-mood warm", top); mk("r-vig", top); burstT = mk("r-bt", top);
@@ -428,7 +428,7 @@
     }
     if (story) for (const it of items) if (it.burst) {
       const b = it.beat, big = it.burst === "ask" ? project.title || "আজকের প্রশ্ন" : b.text || "সঠিক উত্তর!", e = mk("r-big " + it.burst, burstT, rich(big, null, true)); edit(e, it.burst === "ask" ? "@title" : b.id + ":text");
-      let fs = 128; do e.style.fontSize = (fs -= 6) + "px"; while (fs > 44 && (e.offsetHeight > 310 || e.scrollWidth > 930)); it.big = e;
+      e.style.color = it.look.ink; e.style.webkitTextStrokeColor = it.look.edge; let fs = 128; do e.style.fontSize = (fs -= 6) + "px"; while (fs > 44 && (e.offsetHeight > 310 || e.scrollWidth > 930)); it.big = e;
     }
     const subs = [];
     let qpop = null;
@@ -463,7 +463,7 @@
         it.a = { x: paperX + LEFT + 70, y: Math.min(maxY, yy), s }; it.b = { x: xe, y: Math.min(maxY, yy), s };
       } else if (b.kind === "end") it.a = it.b = { x: 880, y: 1690, s: 190 };
       else if (story && b.kind === "story") it.a = it.b = lone ? (b.face ? { x: 540, y: 775 + LOW, s: 540, hero: 1 } : { x: 30 + (it.s.x / 100) * 1020, y: (it.s.prop === "boat" ? 742 : 800) + LOW, s: (it.s.prop === "boat" ? 240 : 250) * it.s.size, hero: 1 }) : { x: 958, y: 1010 + LOW, s: 128 };
-      else if (it.burst && lone) it.a = it.b = { x: 540, y: 800, s: 400, hero: 1 };
+      else if (it.burst && lone) it.a = it.b = { x: 30 + (it.s.x / 100) * 1020, y: 800, s: it.look.at === "mid" ? 330 : 380, hero: 1 };
       else if (story) it.a = it.b = { x: 962, y: 1036, s: 140 };
       else it.a = it.b = { x: 850, y: Math.min(1700, headEnd - it.scroll + 40), s: 150 };
       if (story && b.kind === "story") { const k = zoomOf(it), g = (p) => ({ ...p, x: 540 + (p.x - 540) * k, y: 563 + LOW + (p.y - 563 - LOW) * k, s: p.s * k }); it.a = it.b = g(it.a); } last = it.b;
@@ -572,10 +572,10 @@
         const A0 = prev ? camAt(prev, prev.end - prev.start + lt) : null, A1 = camAt(it, lt), ck = A0 ? io(lt / 1.15) : 1, C = A1.map((v, n) => (A0 ? mix(A0[n], v, ck) : v)), pan = Math.sin(t * 0.22) * 34 * (it.burst ? 0.4 : 1);
         world.style.transform = `translate(${clamp(C[0] + pan, -(1220 * C[2] - 1120), 100).toFixed(2)}px,${C[1].toFixed(2)}px) scale(${C[2].toFixed(5)})`;
         for (const id in scenes) if (scenes[id].nearEl && scenes[id].nearK > 0) scenes[id].nearEl.style.transform = `translate(${(C[0] * 0.5 + pan * 1.9).toFixed(2)}px,${((1 - scenes[id].nearK) * 130 + Math.sin(t * 0.8) * 3).toFixed(2)}px) rotate(${(Math.sin(t * 0.7) * 0.35).toFixed(3)}deg)`;
-        const bk = (x) => (x && x.burst ? 1 : 0), bq = mix(bk(prev), bk(it), clamp(lt / 0.5)), type = it.burst || (prev && prev.burst), Lq = (x) => (x ? scenes[x.s.scene].light : 0), lq = mix(Lq(prev || it), Lq(it), e) * (1 - bq);
+        const bk = (x) => (x && x.burst ? 1 : 0), bq = mix(bk(prev), bk(it), clamp(lt / 0.5)), Lq = (x) => (x ? scenes[x.s.scene].light : 0), lq = mix(Lq(prev || it), Lq(it), e) * (1 - bq);
         show(beam, lq * (0.8 + 0.2 * Math.sin(t * 0.6))); if (lq > 0.01) beam.style.transform = `translateX(${(Math.sin(t * 0.17) * 40).toFixed(1)}px) skewX(${(Math.sin(t * 0.23) * 2).toFixed(2)}deg)`;
-        show(burst, bq > 0 ? 1 : 0); if (bq > 0) { const r = io(bq); burst.style.clipPath = r >= 1 ? "none" : `circle(${(r * 900).toFixed(1)}px at 610px 470px)`; const ask = type === "ask", R0 = ask ? rayA : rayB; show(rayA, ask ? 1 : 0); show(rayB, ask ? 0 : 1); R0.style.transform = `rotate(${(t * 7).toFixed(3)}deg)`; }
-        for (const x of items) if (x.big) { const on = x === it ? clamp((lt - 0.2) / 0.55) : x === prev ? 1 - clamp(lt / 0.25) : 0; show(x.big, on > 0 ? (x === it ? 1 : on) : 0); if (on > 0) x.big.style.transform = `translateX(-50%) scale(${((x === it ? back(on) : 1) * (1 + 0.012 * Math.sin(t * 2.4))).toFixed(4)}) rotate(${(-2 + Math.sin(t * 1.1) * 0.7).toFixed(3)}deg)`; }
+        show(burst, bq > 0 ? 1 : 0); if (bq > 0) { const r = io(bq); burst.style.clipPath = r >= 1 ? "none" : `circle(${(r * 900).toFixed(1)}px at 610px 470px)`; const own = it.burst ? it : prev; for (const x of items) if (x.lookEl) show(x.lookEl, x === own ? 1 : 0); own.lookTick(t, own === it ? lt : 9); }
+        for (const x of items) if (x.big) { const on = x === it ? clamp((lt - 0.2) / 0.55) : x === prev ? 1 - clamp(lt / 0.25) : 0; show(x.big, on > 0 ? (x === it ? 1 : on) : 0); if (on > 0) x.big.style.transform = `translateX(-50%) scale(${((x === it ? back(on) : 1) * (1 + 0.012 * Math.sin(t * 2.4))).toFixed(4)}) rotate(${(x.look.tilt + Math.sin(t * 1.1) * 0.7).toFixed(3)}deg)`; }
         const D = it.burst ? null : dias.find((d) => t >= d.from && t < d.to), dOn = (x) => (x && !x.burst && x.beat.kind !== "story" && dias.some((d) => x.start >= d.from - 0.001 && x.start < d.to) ? 1 : 0), dk = mix(dOn(prev), dOn(it), trans);
         show(dim, dk); show(grid, dk); for (const d of dust) { const k = 0.5 + 0.5 * Math.sin(t * 0.9 + d.p); show(d.e, d.o * k * (1 - dk) * (1 - bq)); d.e.style.transform = `translate(${(((d.x + t * d.v) % 1100) - 40).toFixed(1)}px,${(d.y + Math.sin(t * 0.5 + d.p) * 34).toFixed(1)}px)`; }
         for (const d of dias) { const o = d === D ? dk : 0; show(d.host, o); if (o > 0) d.tick(t); }
@@ -597,7 +597,7 @@
         if (faceEl) {
           const f = (x) => (x && x.beat.kind === "story" && x.beat.face) || "", src = f(it) ? it : f(prev) ? prev : null, fo = src === it ? clamp(lt / 0.12) : src ? 1 - clamp(lt / 0.2) : 0; show(faceEl, fo);
           if (fo > 0) {
-            const m = f(src), ft = t - src.start, z = mix(1.16, 1, back(ft / 0.4)) + ft * 0.012, u = m === "worry" ? rays("#17323f", "#1d3c4b") : m === "gray" ? rays("#39414b", "#434c57") : m === "happy" ? rays("#0f8f4a", "#24b765") : rays("#e2531c", "#ff8a3d"); if (faceBg._u !== u) { faceBg._u = u; faceBg.style.backgroundImage = `url(${u})`; } faceBg.style.transform = `rotate(${(t * 5).toFixed(3)}deg)`;
+            const m = f(src), ft = t - src.start, z = mix(1.16, 1, back(ft / 0.4)) + ft * 0.012; for (const x of items) if (x.faceLook) show(x.faceLook.el, x === src ? 1 : 0); src.faceLook.tick(t);
             if (faceCv) { const k = FACE[m] || "faceshock", exact = !!raw[k], img = raw[k] || raw[has(k)], h = exact ? 800 : 1750, w = (h * img.naturalWidth) / img.naturalHeight / 0.76, W0 = Math.round(w), H0 = Math.round(h); if (faceCv.width !== W0 || faceCv.height !== H0) { faceCv.width = W0; faceCv.height = H0; } const sh = m === "happy" ? 0 : Math.sin(ft * 38) * 7 * Math.exp(-ft * 2.4); paint(faceCv, img, Math.sin(t * 1.6) * 0.008, Math.sin(t * 2.3) * 0.008); css(faceCv, { left: 510 - w / 2, top: exact ? 76 : 96 }); faceCv.style.transform = `translate(${sh.toFixed(2)}px,${(Math.sin(t * 2.1) * 4).toFixed(2)}px) scale(${z.toFixed(4)})`; faceCv.style.filter = m === "gray" ? "grayscale(1)" : "none"; } } }
         if (hasChar) {
           const afloat = it.s.prop === "boat" && !it.burst; ch = character(it, prev, t, charEl, charCv, afloat ? null : charSh, afloat ? 520 : 610, (x) => 100 + (x / 100) * 1020, afloat ? 776 + bob(t) : scenes[it.s.scene].ground); if (afloat) show(charSh, 0); else

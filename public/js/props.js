@@ -180,5 +180,5 @@
     }, order(shots) { for (const s of shots) for (const a of parse(s)) el(a); } };
   }
   const still = (shot, ground = 806) => `<svg viewBox="0 0 1220 870" class="still">${parse(shot).map((a) => `<g transform="translate(${a.x} ${ground - a.y}) scale(${a.s})">${draw(a).svg}</g>`).join("")}</svg>`;
-  root.Props = { still, parse, stage, draw, person, WHO, keep: (key, list) => cache.set(key, list), ready: () => document.fonts.load("800 40px 'Noto Sans Bengali'", "অA1").catch(() => 0), names: Object.keys(S), people: Object.keys(WHO) };
+  root.Props = { still, parse, stage, draw, person, WHO, keep: (key, list) => cache.set(key, list), ready: () => document.fonts.load("800 40px 'Noto Sans Bengali'", "অA1").catch(() => 0), names: Object.keys(S), people: Object.keys(root.Figures.BASE) };
 })(typeof window !== "undefined" ? window : globalThis);

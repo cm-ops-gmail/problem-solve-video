@@ -56,7 +56,9 @@
     const fill = (t) => named(t, o.name || HERO).replace(/\{G\}/g, o.guest || s.guest || "");
     return list.map((b) => { const x = { id: rid(), kind: "story", ...b, caption: b.caption && fill(b.caption), say: fill(b.say), ...(b.demo ? { demo: fill(b.demo) } : {}), ...(b.set ? { set: fill(b.set) } : {}) }; if (b.bubble) x.bubble = { kind: b.bubble[0], text: fill(b.bubble[1]) }; if (b.chip) x.chipColor = b.chipColor || "red"; if (!x.caption) delete x.caption; return x; });
   }
-  function stage(v, id, o = {}) {
+  // the screen with the question looks different in every new video (js/looks.js)
+  function stage(v, id, o = {}) { const r = around(v, id, o), q = r.beats.find((b) => b.kind === "question"); if (q && root.Looks) q.look = root.Looks.next(); return r; }
+  function around(v, id, o = {}) {
     if (root.Plots && root.Plots.has(id)) return root.Plots.stage(v, id, o);
     if (o.topic) v.topic = o.topic; const s = get(id, v.topic); if (!s) return v; const more = [s.scene, ...(s.own ? [] : o.scenes || ["classroom"]).filter((x) => x !== s.scene && !/^(?:river|rain|beach|space|market|field|hills|night|lab)$/.test(x))].slice(0, 4); let heads = 0, shot = 0;
     // "told" beats are the lesson itself, played in the scene: they stay, only the place and the main picture follow the new story
