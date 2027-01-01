@@ -19,7 +19,7 @@
 .r-char{position:absolute;transform-origin:50% 100%}
 .r-char canvas{position:absolute;left:0;top:0;width:100%;height:100%}
 .r-shadow{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.42),rgba(0,0,0,.26) 45%,transparent)}
-.r-scene{transform-origin:50% 55%}.r-scene img.art{position:absolute;left:0;top:0;width:1220px;height:870px}.r-burst{z-index:4}.r-world .r-shadow{z-index:5}.r-set{position:absolute;left:0;top:0;width:1220px;height:870px;z-index:5;pointer-events:none}.r-world .r-char{z-index:6}.r-world .r-char~.r-scene{z-index:7}
+.r-scene{transform-origin:50% 55%}.r-scene img.art{position:absolute;left:0;top:0;width:1220px;height:870px}.r-burst{z-index:4}.r-world .r-shadow{z-index:5}.r-life{position:absolute;left:0;top:0;width:1220px;height:870px;z-index:3;pointer-events:none}.r-set{position:absolute;left:0;top:0;width:1220px;height:870px;z-index:5;pointer-events:none}.r-world .r-char{z-index:6}.r-world .r-char~.r-scene{z-index:7}
 .r-burst{position:absolute;inset:0;overflow:hidden}.r-look{position:absolute;left:0;top:0;width:1220px;height:870px;overflow:hidden}
 .r-near{position:absolute;left:-90px;right:-90px;bottom:-34px;height:330px;background-size:100% 100%;pointer-events:none;transform-origin:50% 100%}
 .r-beam{position:absolute;left:-60px;top:-10px;width:1200px;height:880px;background-size:100% 100%;pointer-events:none}

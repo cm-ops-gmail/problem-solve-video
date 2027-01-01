@@ -76,7 +76,7 @@ body.picking main{display:none}#picker{flex:1;min-height:0;overflow:auto;backgro
 .gshot{border:1px solid #d9dfe8;border-radius:12px;padding:10px;margin:8px 0}.gshot>img{width:100%;border-radius:8px;display:block;margin-bottom:8px}.gshot .tools{flex-wrap:wrap}
 .gboard ol{padding-left:20px;line-height:1.7}.glist{max-height:46vh;overflow:auto;margin:10px 0}.gone{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #e6eaf0}.gpic{width:74px;height:46px;flex:none;border-radius:8px;background:#eef1f6;display:grid;place-items:center;overflow:hidden;font-weight:700}.gpic img{width:100%;height:100%;object-fit:cover}
 
-.pk-wish{margin-top:12px}.pk-two .pk-wish textarea#pkWish{min-height:0;height:68px}
+.ex-row{display:flex;gap:8px;flex-wrap:wrap}.pk-wish{margin-top:12px}.pk-two .pk-wish textarea#pkWish{min-height:0;height:68px}
 
 /* the first page */
 #homeBtn{display:flex;align-items:center;border:0;background:none;padding:2px 4px;border-radius:10px;cursor:pointer}#homeBtn img{margin-right:12px}

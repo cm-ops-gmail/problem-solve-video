@@ -54,6 +54,12 @@
     let i = -1; while (i + 1 < m.length && m[i + 1][1] <= q) i++; if (i < 0) return 0; const a = m[i], c = i + 1 < m.length ? m[i + 1][0] : 1; return a[0] + (c - a[0]) * 0.999 * clamp((q - a[1]) / Math.max(0.001, a[2] - a[1]));
   }
   // 1 while a word is being said, 0 in the pauses
+  // the moment at which each word of a beat is said, in seconds from the start of the video
+  function saidAt(it) {
+    const flat = String(it.beat.say || "").split(/\s+/).filter(Boolean), sum = flat.reduce((k, w) => k + Math.max(2, w.length + 1), 0), m = it.marks; let at = 0;
+    return !it.voiceDur ? [] : flat.map((w) => { const f = at / sum; at += Math.max(2, w.length + 1); let q = f; if (m.length) { let i = m.length - 1; while (i > 0 && m[i][0] > f) i--; const a = m[i], z = i + 1 < m.length ? m[i + 1][0] : 1; q = a[1] + clamp((f - a[0]) / Math.max(0.001, z - a[0])) * (a[2] - a[1]); } return { w, at: it.voiceAt + q * it.voiceDur }; });
+  }
+  const GRAVE = /বাল্যবিবাহ|গণহত্যা|শহিদ|শহীদ|মৃত্যু|নির্যাতন|সহিংসতা|দুর্ভিক্ষ|এইডস|ধর্ষণ|যৌতুক|আত্মহত্যা|মাদক|হত্যা|পাচার|ক্যান্সার|দাসপ্রথা|দাসত্ব|ভাষা আন্দোলন|মুক্তিযুদ্ধ|বুদ্ধিজীবী/u;
   function voiced(it, t) {
     const ends = clamp((t - it.voiceAt) / 0.2) * clamp((it.voiceAt + it.voiceDur - t) / 0.2); if (!it.marks.length || ends <= 0) return ends;
     const q = (t - it.voiceAt) / it.voiceDur, g = 0.11 / it.voiceDur; let k = 0; for (const [, a, z] of it.marks) k = Math.max(k, clamp(1 - Math.max(a - q, q - z) / g)); return k * ends;
@@ -267,13 +273,15 @@
     items.forEach((it, i) => {
       const p = items[i - 1], b = it.beat, close = b.camera === "close" && !it.burst, dir = i % 2 ? -1 : 1, D = Math.max(1, it.end - it.start);
       it.cam = { z: close ? 1.4 : dir > 0 ? 1.03 : 1.1, dz: (dir * 0.07) / Math.max(4, D), x: close ? 100 + (it.s.x / 100) * 1020 : 610 + (it.s.x - 50) * (b.set ? 1 : 3), y: close ? 430 : 600 }; if (b.set && !close) it.cam.z = dir > 0 ? 1.01 : 1.05;
-      it.swapScene = !!p && p.s.scene !== it.s.scene; if (it.swapScene) it.how = ["whip", "iris", "zoom"][cut++ % 3];
+      it.swapScene = !!p && p.s.scene !== it.s.scene; if (it.swapScene) it.how = ["whip", "iris", "lift", "zoom", "door"][cut++ % 5];
       const px = p ? p.endX : it.s.x; it.fromX = px; it.endX = b.move === "walk" ? it.s.x + 14.7 : it.s.x;
     });
     // everything in a story shot stands where it would really be, at its real size (js/place.js)
     const T0 = project.topic || {}, seed = [T0.cls, T0.sub, T0.ch, T0.topic, project.question || project.title].filter(Boolean).join("|"); // the people of this topic: the same all through this video, others in the next one
     const groundOf = (id) => (root.Scenes.all[id] ? root.Scenes.all[id].ground : 812), inside = (it) => { const b = it.beat, st = b.kind === "story", im = st && hasChar ? pose(it.s.pose) : null; return root.Place.arrange(root.Figures.cast(b.set, seed), it.s.scene, { ground: groundOf(it.s.scene), pic: !st, chip: st && !!b.chip, ...(st ? { hero: it.s.x, tall: !!im, room: im ? Math.round(Math.min(230, (610 * it.s.size * im.naturalWidth) / im.naturalHeight / 2) * 0.95) + 24 : 130 } : {}) }); };
-    const camAt = (it, lt) => { const c = it.cam, z = c.z + c.dz * lt, x = -(z - 1) * c.x, y = -(z - 1) * c.y; return [x, y, z]; };
+    const grave = GRAVE.test([project.title, project.question, T0.ch, T0.topic].join(" ").normalize("NFC")); // some topics are told quietly: nobody hops there
+    const arrive = (it, lt) => (it.beat.kind !== "story" || it.beat.face || it.burst ? 0 : (it.i ? (it.swapScene ? 0.07 * Math.sin(Math.PI * clamp(lt / 1.9)) ** 2 : 0) : 0.13 * (1 - io(lt / 2.2))) * (grave ? 0.5 : 1)); // the camera leans in when a place opens, then lets the whole picture be seen
+    const camAt = (it, lt) => { const c = it.cam, z = c.z + c.dz * lt + arrive(it, lt), x = -(z - 1) * c.x, y = -(z - 1) * c.y; return [x, y, z]; };
 
     // ---------- scene card ----------
     let cold, warm, world, burst, burstT, beam, dust = [], ghostEl, ghostCv, scenes = {}, bgs = {}, charEl, charCv, charSh, inset, insetCv, shots = [], dim, grid, diaHost, backEl, backTick, hullEl, brolly, panels = [], setEl, setAct, mateEl, mateCv, faceEl, faceCv;
@@ -291,12 +299,13 @@
           it.lookEl = el; it.lookTick = (t, lt) => { L.tick(t); G.forEach((g, i) => { const k = back(clamp((lt - 0.35 - i * 0.18) / 0.5)); g.setAttribute("transform", `translate(${g.dataset.x} ${(+g.dataset.y + Math.sin(t * 1.6 + i * 2) * 9).toFixed(2)}) rotate(${(Math.sin(t * 1.2 + i * 3) * 4).toFixed(2)}) scale(${Math.max(0.001, k).toFixed(4)})`); }); }; } }
       const uses = (f) => items.some((x) => f(x.s));
       if (root.Props && items.some((it) => it.beat.set)) { // what is drawn for this topic: one layer behind the hero; a set shown in several beats just stays
-        setEl = mk("r-set", world); setAct = root.Props.stage(setEl); await root.Props.ready(); let run = null, last = null; for (const it of items) { const b = it.beat, set = b.set ? inside(it) : b.set; it.setText = set; if (it.burst || !b.set || b.demo) { if (!b.face) last = null; run = null; continue; } if (!run || run.set !== set || run.scene !== it.s.scene) { run = { set, scene: it.s.scene, from: it.start, prev: last && last.scene === it.s.scene ? last : null }; } it.set = run; run.end = it.end; last = run; } setAct.order([...new Set(items.filter((x) => x.set).map((x) => x.setText))]); }
+        setEl = mk("r-set", world); setAct = root.Props.stage(setEl); await root.Props.ready(); let run = null, last = null; for (const it of items) { const b = it.beat, set = b.set ? inside(it) : b.set; it.setText = set; if (it.burst || !b.set || b.demo) { if (!b.face) last = null; run = null; continue; } if (!run || run.set !== set || run.scene !== it.s.scene) { run = { set, scene: it.s.scene, from: it.start, prev: last && last.scene === it.s.scene ? last : null }; } it.set = run; run.end = it.end; (run.words = run.words || []).push(...saidAt(it).map((w) => ({ w: w.w, at: w.at - run.from }))); last = run; } for (const Q of new Set(items.map((x) => x.set).filter(Boolean))) Q.cue = root.Props.cues(Q.set, Q.words); setAct.order([...new Set(items.filter((x) => x.set).map((x) => x.setText))]); }
       if (uses((s) => s.prop === "boat")) { backEl = mk("r-prop back", world, root.Stories.water); backTick = root.Scenes.animator(backEl); }
       if (uses((s) => s.guest)) { mateEl = mk("r-char mate", world); mateCv = document.createElement("canvas"); mateEl.appendChild(mateCv); for (const it of items) if (it.s.guest) { const kind = it.s.prop === "boat" ? "boat" : "shop", key = (it.mate = matePic(it.s.guest) ? it.s.guest : kind + it.s.guest); if (mate[key]) continue; const u = matePic(it.s.guest); if (u && (await load(u))) mate[key] = sticker(await load(u)); else { const i = new Image(); i.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(root.Stories.person(kind, it.s.guest)); await i.decode(); mate[key] = sticker(i); } } }
       charSh = mk("r-shadow", world); ghostEl = mk("r-char", world); ghostEl.style.pointerEvents = "none"; ghostCv = document.createElement("canvas"); ghostEl.appendChild(ghostCv); charEl = mk("r-char", world); charCv = document.createElement("canvas"); charEl.appendChild(charCv); if (backEl) hullEl = mk("r-prop hull", world, root.Stories.boat); if (uses((s) => s.prop === "umbrella")) brolly = mk("r-prop brolly", hasChar ? world : top, root.Stories.umbrella);
       for (const id in scenes) { const f = root.Scenes.front(id); if (f) { const l = mk("r-scene", world, f); scenes[id].front = l; scenes[id].tickFront = root.Scenes.animator(l); } }
       for (const id in scenes) if (scenes[id].near) { const e = mk("r-near", top); e.style.backgroundImage = `url(${scenes[id].near})`; scenes[id].nearEl = e; }
+      for (const id in scenes) { const f = root.Life && root.Life.make(id, { calm: grave }); if (f) { scenes[id].life = mk("r-life", world, f.html); scenes[id].tickLife = f.start(scenes[id].life); } } // birds, leaves, butterflies, fireflies
       beam = mk("r-beam", top); beam.style.backgroundImage = `url(${beams()})`; for (let k = 0, q = 11; k < 18; k++) { const r = () => ((q = (q * 16807) % 2147483647) / 2147483647); r(); const e = mk("r-dust", top), z = 5 + r() * 13; css(e, { width: z, height: z, left: 0, top: 0 }); dust.push({ e, x: r() * 1100, y: r() * 870, v: 8 + r() * 20, p: r() * 6, o: 0.25 + r() * 0.5 }); }
       if (items.some((x) => x.beat.kind === "story" && x.beat.face)) { faceEl = mk("r-face", top); for (const it of items) if (it.beat.kind === "story" && it.beat.face) { const el = mk("r-look", faceEl), L = root.Looks.mount(el, root.Looks.make([it.beat.id, it.beat.face].join("|"), { tone: it.beat.face })); await L.ready; css(el, { left: -100 }); it.faceLook = { el, tick: L.tick }; } if (hasChar) { faceCv = document.createElement("canvas"); faceEl.appendChild(faceCv); } }
       // the picture beside the hero that shows what is being said; it stays while the lines keep the same one
@@ -563,7 +572,9 @@
         const sk = it.swapScene ? clamp(lt / (it.how === "whip" ? 0.6 : 0.75)) : 1, e = io(sk), fx = 100 + (it.s.x / 100) * 1020;
         for (const id in scenes) {
           const S = scenes[id], now = it.s.scene === id, was = sk < 1 && prev.s.scene === id, o = now || was ? 1 : 0; let tf = "", clip = "none", op = o;
-          if (sk < 1 && o) { if (it.how === "whip") tf = `translateX(${((now ? 1 - e : -e) * 1220).toFixed(1)}px)`; else if (now && it.how === "iris") clip = `circle(${(e * 1250).toFixed(1)}px at ${fx}px 480px)`; else if (now) { op = e; tf = `scale(${(1.14 - 0.14 * e).toFixed(4)})`; } }
+          if (sk < 1 && o) { if (it.how === "whip") tf = `translateX(${((now ? 1 - e : -e) * 1220).toFixed(1)}px)`; else if (it.how === "lift") tf = `translateY(${((now ? 1 - e : -e) * 870).toFixed(1)}px)`; else if (now && it.how === "door") clip = `inset(0 ${((1 - e) * 50).toFixed(2)}% 0 ${((1 - e) * 50).toFixed(2)}%)`; else if (now && it.how === "iris") clip = `circle(${(e * 1250).toFixed(1)}px at ${fx}px 480px)`; else if (now) { op = e; tf = `scale(${(1.14 - 0.14 * e).toFixed(4)})`; } }
+          if (o && !it.burst) { const bz = 1.03 + 0.014 * Math.sin(t * 0.21 + 1), by = -(S.ground - 478.5) * (bz - 1); tf += ` translate(${(-Math.sin(t * 0.22) * 9).toFixed(2)}px,${by.toFixed(2)}px) scale(${bz.toFixed(5)})`; } // what is far away moves less than what is near
+          if (S.life) { const k = it.burst ? 0 : now ? e : was ? 1 - e : 0; show(S.life, k); if (k > 0) S.tickLife(t); }
           show(S.el, op); if (o) { if (S._tf !== tf) S.el.style.transform = S._tf = tf; if (S._c !== clip) S.el.style.clipPath = S._c = clip; S.el.style.zIndex = now ? 2 : 1; S.tick(t); }
           if (S.front) { show(S.front, now ? e : was ? 1 - e : 0); if (o) S.tickFront(t); }
           if (S.nearEl) { const k = now ? e : was ? 1 - e : 0; show(S.nearEl, k * 0.92); S.nearK = k; }
@@ -593,7 +604,7 @@
           const side = (x) => (x.s.x > 50 ? 74 : 468), a = now ? side(it) : side(prev), px = now && !first && prev ? mix(side(prev), a, io(lt / 0.9)) : a; p.tick(p.el, t - p.from - 0.3);
           p.el.style.transform = `translate(${px.toFixed(1)}px,${(128 + Math.sin(t * 1.3) * 5).toFixed(1)}px) rotate(${((a < 300 ? -1.4 : 1.4) + (1 - k) * 7).toFixed(2)}deg) scale(${(now ? mix(0.5, 1, back(k)) : mix(0.8, 1, k)).toFixed(4)})`;
         }
-        if (setEl) { const R = it.set, o = R ? 1 : prev && prev.set ? 1 - clamp(lt / 0.25) : 0; show(setEl, o * (1 - dk)); if (o > 0) { const Q = R || prev.set, P0 = Q.prev; setAct.show(Q.set, t - Q.from, P0 && P0.set, P0 ? P0.end - P0.from : 0, scenes[Q.scene].ground); } }
+        if (setEl) { const R = it.set, o = R ? 1 : prev && prev.set ? 1 - clamp(lt / 0.25) : 0; show(setEl, o * (1 - dk)); if (o > 0) { const Q = R || prev.set, P0 = Q.prev; setAct.show(Q.set, t - Q.from, P0 && P0.set, P0 ? P0.end - P0.from : 0, scenes[Q.scene].ground, { say: voiced(it, t), calm: grave, cue: Q.cue }); } }
         if (faceEl) {
           const f = (x) => (x && x.beat.kind === "story" && x.beat.face) || "", src = f(it) ? it : f(prev) ? prev : null, fo = src === it ? clamp(lt / 0.12) : src ? 1 - clamp(lt / 0.2) : 0; show(faceEl, fo);
           if (fo > 0) {
@@ -628,12 +639,13 @@
       p = { x: mix(it.from.x, tgt.x, g), y: mix(it.from.y, tgt.y, g) - Math.sin(g * Math.PI) * Math.min(120, Math.hypot(tgt.x - it.from.x, tgt.y - it.from.y) * 0.16), s: mix(it.from.s, tgt.s, g) };
       const tk = Math.sin((t - it.voiceAt) * 13) * voiced(it, t); let rot = Math.sin(t * 1.3) * 4 + (wp > 0 && wp < 1 ? Math.sin(t * 11) * 3 : 0), hy = Math.sin(t * 1.9) * 7;
       if (A.hero) { hy -= 14; if (b.move === "hop" || b.move === "shock") hy -= Math.abs(Math.sin(lt * 5)) * 90 * Math.exp(-lt * 0.5); if (b.move === "think") rot -= 9; }
+      let puff = 0; if (A.hero && !grave && b.move !== "hop" && b.move !== "shock") { const k = ((t + 0.9) % 3.4) / 0.62; if (k < 1) { hy -= Math.sin(k * Math.PI) * 34; puff = Math.sin(k * 2 * Math.PI) * 0.05; } else if (k < 1.5) puff = -Math.sin((k - 1) * 2 * Math.PI) * 0.07; rot += Math.sin(t * 0.8) * 3; } // a small hop now and then, soft when it lands
       if (b.kind === "answer" || b.fx === "party") hy -= Math.abs(Math.sin(lt * 5.2)) * 46 * Math.exp(-lt * 0.9);
       tt.style.transform = `translate(${(p.x - 100).toFixed(2)}px,${(p.y - 100 - (A.hero ? p.s * 0.38 : 0)).toFixed(2)}px) scale(${(p.s / 200).toFixed(4)})`;
       if (brolly && !hasChar) { const um = A.hero && !it.burst && it.s.prop === "umbrella" && !b.face; show(brolly, um ? 1 : 0); if (um) brolly.style.transform = `translate(${(510 + (p.x - 540) / 1.2 - 260).toFixed(2)}px,${(435 + (p.y - 563 - LOW - p.s * 1.38 - 60 + hy) / 1.2).toFixed(2)}px) rotate(${(Math.sin(t * 1.4) * 1.5 + 3).toFixed(2)}deg)`; }
       tt.style.filter = b.kind === "story" && b.face === "gray" ? "grayscale(1)" : ""; if (A.hero && it.s.prop === "boat") hy += bob(t);
       if (story) show(tt, 1 - mix(prev ? +!!(prev.shot && prev.beat.kind === "story") : +!!(it.shot && inStory), +!!(it.shot && inStory), clamp(lt / 0.3))); // a painted shot has its own people
-      sp.style.transform = `translateY(${hy.toFixed(2)}px) rotate(${rot.toFixed(2)}deg) scale(${(1 + tk * 0.035).toFixed(4)},${(1 - tk * 0.045).toFixed(4)})`; sp.style.backgroundPosition = blink(t) ? "100% 0" : "0 0"; tsh.style.transform = `scale(${clamp(1 + hy / 160, 0.5, 1.1).toFixed(3)})`;
+      sp.style.transform = `translateY(${hy.toFixed(2)}px) rotate(${rot.toFixed(2)}deg) scale(${(1 + tk * 0.035 - puff).toFixed(4)},${(1 - tk * 0.045 + puff).toFixed(4)})`; sp.style.backgroundPosition = blink(t) ? "100% 0" : "0 0"; tsh.style.transform = `scale(${clamp(1 + hy / 160, 0.5, 1.1).toFixed(3)})`;
       if (end) { const k = b.kind === "end" ? clamp(lt / 0.45) : 0; show(end, k); if (k) { const bd = end.querySelector(".bd"), z = back((lt - 0.25) / 0.55); bd.style.transform = `scale(${(lt > 0.25 ? mix(0.6, 1, z) : 0.6).toFixed(3)})`; bd.style.opacity = clamp((lt - 0.25) / 0.2); end.querySelector(".url").style.transform = `scale(${(1 + 0.025 * Math.sin(t * 4)).toFixed(4)})`; } }
       reel.time = t; reel.index = i;
     }
