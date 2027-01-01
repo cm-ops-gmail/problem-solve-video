@@ -1,6 +1,6 @@
 """The offline Bangla voices: teacher (indic-tiny-tts-bengali, CC BY 4.0) and apa (bangladeshi-bangla-tts-vits, Apache 2.0, in models/bn-apa).
 Stays open: a JSON line in {id, text, speed, out, voice}, a JSON line back {id, words} or {id, error}."""
-import difflib, json, re, sys, unicodedata, warnings
+import difflib, json, os, re, sys, unicodedata, warnings
 import wave
 from pathlib import Path
 
@@ -14,6 +14,9 @@ tts = TinyTTSOnnx.from_pretrained(str(HOME), threads=4)
 SPK = tts.voices["female"]
 LETTER = re.compile(r"\w", re.U)
 
+# more threads than cores make it slower, and the website has only one or two
+CORES = max(1, min(4, len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count() or 1))
+
 class Apa:
     """A woman's voice from Bangladesh. The text is made ready (numbers, English letters) by the teacher's voice."""
     rate, hop = 22050, 256
@@ -21,7 +24,7 @@ class Apa:
     UNKNOWN = str.maketrans({"?": "।", "!": "।", ".": "।", "-": " ", "–": " ", "—": " ", "ঔ": "অউ", "ৗ": "ৌ", "‘": "", "’": "", "|": " "}) # letters and marks it was never taught
     def __init__(self):
         import onnxruntime as ort
-        home = HOME.parent / "bn-apa"; o = ort.SessionOptions(); o.intra_op_num_threads = 4; o.inter_op_num_threads = 1
+        home = HOME.parent / "bn-apa"; o = ort.SessionOptions(); o.intra_op_num_threads = CORES; o.inter_op_num_threads = 1; o.add_session_config_entry("session.intra_op.allow_spinning", "0")
         self.words, self.sound = (ort.InferenceSession(str(home / f), sess_options=o, providers=["CPUExecutionProvider"]) for f in ("words.onnx", "sound.onnx"))
         self.ids = {c: i for i, c in enumerate(json.loads((home / "letters.json").read_text(encoding="utf-8")))}
     def clean(self, chunk):
